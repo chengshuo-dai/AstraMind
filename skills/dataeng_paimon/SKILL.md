@@ -1,6 +1,6 @@
 ---
 name: paimon
-description: Apache Paimon 流式湖仓格式专家知识，用于实时数据摄入和湖仓架构。涵盖主键表与变更日志、Flink CDC 入湖、物化表、PyPaimon、删除向量以及与 Spark 的兼容集成。
+description: Apache Paimon Format, dataand.Primary keyTablelogs, Flink CDC , Table, PyPaimon, Delete Spark .
 ---
 
 # Apache Paimon Expert

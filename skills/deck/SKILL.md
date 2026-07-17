@@ -1,6 +1,6 @@
 ---
 name: deck
-description: 通过严格的两阶段工作流生成高质量 HTML 演示文稿。支持技术分享、架构评审、战略汇报、研究成果展示和团队更新等场景。
+description: allowgeneratehigh HTML demo.support, , , andetc.scenario.
 ---
 
 # Deck — Presentation Deck Generator

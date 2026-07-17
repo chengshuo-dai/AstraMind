@@ -1,6 +1,6 @@
 ---
 name: brand-guidelines
-description: 应用品牌色彩和排版规范到各类设计工件。适用于品牌色、样式指南、视觉格式化或企业设计标准等场景。
+description: andcategoryDesign., , FormatorDesignetc.scenario.
 license: Complete terms in LICENSE.txt
 ---
 

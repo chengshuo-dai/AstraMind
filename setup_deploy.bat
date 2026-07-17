@@ -1,5 +1,5 @@
 @echo off
-title Keji Agent Deploy
+title AstraMind Agent Deploy
 cd /d "%~dp0"
 
 where powershell >nul 2>&1
@@ -15,7 +15,7 @@ echo.
 if %ERR% neq 0 (
     echo Deploy failed. Code: %ERR%
 ) else (
-    echo Deploy OK. Edit .env then run launch_keji.bat
+    echo Deploy OK. Edit .env then run launch_astramind.bat
 )
 pause
 exit /b %ERR%

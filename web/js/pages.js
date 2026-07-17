@@ -4,7 +4,7 @@ function loadKnowledgeBase() {
 }
 
 function loadKbStats() {
-  kejiFetch('/api/knowledge/stats').then(r => r.json()).then(d => {
+  astraMindFetch('/api/knowledge/stats').then(r => r.json()).then(d => {
     document.querySelector('#kbStats .stat-card:nth-child(1) .number').textContent = d.total_documents || 0;
     document.querySelector('#kbStats .stat-card:nth-child(2) .number').textContent = d.total_chunks || 0;
     document.querySelector('#kbStats .stat-card:nth-child(3) .number').textContent = d.vector_count || 0;
@@ -12,12 +12,12 @@ function loadKbStats() {
 }
 
 function loadKbDocs() {
-  kejiFetch('/api/knowledge/documents').then(r => r.json()).then(d => {
+  astraMindFetch('/api/knowledge/documents').then(r => r.json()).then(d => {
     const list = document.getElementById('kbDocList');
     const countEl = document.getElementById('kbDocCount');
-    if (countEl) countEl.textContent = (d.documents ? d.documents.length : 0) + ' 个文档';
+    if (countEl) countEl.textContent = (d.documents ? d.documents.length : 0) + ' documents';
     if (!d.documents || d.documents.length === 0) {
-      list.innerHTML = '<div class="empty-list">' + _dualIcon('📭', 'fa-inbox') + ' 知识库为空，请输入文件路径进行索引</div>';
+      list.innerHTML = '<div class="empty-list">' + _dualIcon('📭', 'fa-inbox') + ' No indexed documents. Enter a file or folder path to start.</div>';
       return;
     }
     list.innerHTML = d.documents.map(doc => `
@@ -26,74 +26,74 @@ function loadKbDocs() {
         <span class="doc-icon">${getFileIcon(doc.file_type)}</span>
         <div class="doc-info">
           <div class="doc-name">${escHtml(doc.file_name)}</div>
-          <div class="doc-meta">${escHtml(doc.file_path)} · ${doc.chunk_count || 0} 块 · ${doc.indexed_at || ''}</div>
+          <div class="doc-meta">${escHtml(doc.file_path)} · ${doc.chunk_count || 0} chunks · ${doc.indexed_at || ''}</div>
         </div>
-        <span class="doc-type">${doc.file_type || '未知'}</span>
-        ${kbMultiSelect ? '' : '<button class="btn btn-sm btn-danger" onclick="deleteDoc(\'' + doc.id + '\')">删除</button>'}
+        <span class="doc-type">${doc.file_type || 'Unknown'}</span>
+        ${kbMultiSelect ? '' : '<button class="btn btn-sm btn-danger" onclick="deleteDoc(\'' + doc.id + '\')">Delete</button>'}
       </div>
     `).join('');
   }).catch(() => {
-    document.getElementById('kbDocList').innerHTML = '<div class="empty-list">加载失败</div>';
+    document.getElementById('kbDocList').innerHTML = '<div class="empty-list">Load failed</div>';
   });
 }
 
 function indexFromInput() {
   const path = document.getElementById('kbPath').value.trim();
-  if (!path) { toast('请输入文件或文件夹路径', 'error'); return; }
+  if (!path) { toast('File or folder path', 'error'); return; }
 
   const btn = document.querySelector('#page-knowledge .btn-primary');
   const cancelBtn = document.getElementById('kbCancelBtn');
   btn.disabled = true;
-  btn.textContent = '⏳ 索引中...';
+    btn.textContent = '⏳ Indexing...';
   cancelBtn.style.display = 'inline-flex';
 
-  kejiFetch('/api/knowledge/index', {
+  astraMindFetch('/api/knowledge/index', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ path, recursive: true })
   }).then(r => r.json()).then(d => {
     if (d.status === 'ok') {
       const count = d.result ? (d.result.chunk_count || d.result.success || 0) : 0;
-      toast('✅ 索引完成！处理了 ' + count + ' 个文件块', 'success');
+      toast('✅ Indexing completed. Processed ' + count + ' items', 'success');
       loadKbStats();
       loadKbDocs();
     } else {
-      toast('索引失败: ' + JSON.stringify(d), 'error');
+      toast('Indexing failed: ' + JSON.stringify(d), 'error');
     }
   }).catch(e => {
-    toast('请求失败: ' + e.message, 'error');
+    toast('Request failed: ' + e.message, 'error');
   }).finally(() => {
     btn.disabled = false;
-    btn.textContent = '📥 索引到知识库';
+    btn.textContent = '📥 Index to knowledge base';
     cancelBtn.style.display = 'none';
   });
 }
 
 function cancelIndexing() {
-  kejiFetch('/api/knowledge/cancel', { method: 'POST' })
+  astraMindFetch('/api/knowledge/cancel', { method: 'POST' })
     .then(r => r.json()).then(d => {
-      toast('⏹ 已终止索引', 'info');
-    }).catch(() => toast('取消失败', 'error'));
+      toast('⏹ Indexing cancelled', 'info');
+    }).catch(() => toast('Cancel failed', 'error'));
 }
 
 function deleteDoc(docId) {
-  showDangerConfirm('删除知识库文档', '确定要从知识库中删除此文档吗？', function() {
-    kejiFetch('/api/knowledge/document/' + docId, { method: 'DELETE' })
+  showDangerConfirm('Delete knowledge-base document', 'Delete this document from the knowledge base?', function() {
+    astraMindFetch('/api/knowledge/document/' + docId, { method: 'DELETE' })
       .then(r => r.json()).then(d => {
-        toast('文档已删除', 'success');
+        toast('Document deleted', 'success');
         loadKbDocs();
         loadKbStats();
-      }).catch(e => toast('删除失败', 'error'));
+      }).catch(e => toast('Delete failed', 'error'));
   });
 }
 
-// === 知识库多选删除 ===
+// === Knowledge-base multi-select delete ===
 var kbMultiSelect = false;
 
 function toggleKbMultiSelect() {
   kbMultiSelect = !kbMultiSelect;
   document.getElementById('kbToolbar').style.display = kbMultiSelect ? 'flex' : 'none';
-  document.getElementById('kbMultiBtn').innerHTML = (kbMultiSelect ? _dualIcon('☑', 'fa-square-check') + ' 取消' : _dualIcon('☑', 'fa-square-check') + ' 多选');
+  document.getElementById('kbMultiBtn').innerHTML = (kbMultiSelect ? _dualIcon('☑', 'fa-square-check') + ' Cancel' : _dualIcon('☑', 'fa-square-check') + ' Multi-select');
   loadKbDocs();
 }
 
@@ -113,27 +113,27 @@ function getSelectedKbIds() {
 
 function deleteSelectedKbDocs() {
   var ids = getSelectedKbIds();
-  if (ids.length === 0) { showAlert('提示', '请先勾选要删除的文档'); return; }
-  showDangerConfirm('批量删除文档', '确定删除选中的 ' + ids.length + ' 个文档吗？', function() {
+  if (ids.length === 0) { showAlert('Prompt', 'Select at least one document to delete.'); return; }
+  showDangerConfirm('Delete documents', 'Delete ' + ids.length + ' selected documents?', function() {
     Promise.all(ids.map(function(id) {
-      return kejiFetch('/api/knowledge/document/' + id, { method: 'DELETE' });
+      return astraMindFetch('/api/knowledge/document/' + id, { method: 'DELETE' });
     })).then(function() {
-      toast('已删除 ' + ids.length + ' 个文档', 'success');
+      toast('Deleted ' + ids.length + ' documents', 'success');
       loadKbDocs();
       loadKbStats();
-    }).catch(function(){ showAlert('错误', '删除失败'); });
+    }).catch(function(){ showAlert('Error', 'Delete failed'); });
   });
 }
 
 function clearAllKnowledge() {
-  showDangerConfirm('清空知识库', '确定要清空整个知识库吗？\n所有已索引的文档和向量数据将被删除。', function() {
-    showDangerConfirm('⚠️ 再次确认', '此操作不可恢复！\n确定清空所有知识库数据吗？', function() {
-      kejiFetch('/api/knowledge/clear', { method: 'POST' })
+  showDangerConfirm('Clear knowledge base', 'Clear the knowledge base?\nIndexed documents and vector data will be deleted.', function() {
+    showDangerConfirm('Confirm again', 'This operation cannot be undone. Clear all knowledge-base data?', function() {
+      astraMindFetch('/api/knowledge/clear', { method: 'POST' })
         .then(r => r.json()).then(d => {
-          toast('知识库已清空（' + (d.count || 0) + ' 个文档）', 'success');
+          toast('Knowledge base cleared (' + (d.count || 0) + ' documents)', 'success');
           loadKbDocs();
           loadKbStats();
-        }).catch(e => toast('清空失败: ' + e.message, 'error'));
+        }).catch(e => toast('Clear failed: ' + e.message, 'error'));
     });
   });
 }
@@ -151,31 +151,31 @@ function searchKnowledge() {
   const q = input.value.trim();
   if (!q) { input.style.display = 'none'; return; }
 
-  kejiFetch('/api/knowledge/search?query=' + encodeURIComponent(q) + '&n=10')
+  astraMindFetch('/api/knowledge/search?query=' + encodeURIComponent(q) + '&n=10')
     .then(r => r.json()).then(d => {
       const list = document.getElementById('kbDocList');
       if (!d.results || d.results.length === 0) {
-        list.innerHTML = '<div class="empty-list">未找到相关内容</div>';
+        list.innerHTML = '<div class="empty-list">No related content found.</div>';
         return;
       }
-      list.innerHTML = '<div style="margin-bottom:12px;font-size:14px;color:var(--text-secondary)">🔍 搜索: "' + escHtml(q) + '" · 找到 ' + d.total + ' 条结果</div>';
+      list.innerHTML = '<div style="margin-bottom:12px;font-size:14px;color:var(--text-secondary)">🔍 Search: "' + escHtml(q) + '" · ' + d.total + ' results</div>';
       list.innerHTML += d.results.map(r => `
         <div class="doc-item" style="flex-direction:column;align-items:stretch">
           <div style="display:flex;align-items:center;gap:8px;width:100%">
             <span>${getFileIcon('.' + (r.source.split('.').pop() || 'txt'))}</span>
             <span style="font-weight:600;font-size:13px">${escHtml(r.source)}</span>
-            <span style="font-size:11px;color:var(--text-secondary)">相关度: ${(1 - r.score).toFixed(2)}</span>
+            <span style="font-size:11px;color:var(--text-secondary)">Relevance: ${(1 - r.score).toFixed(2)}</span>
           </div>
           <div style="font-size:13px;color:var(--text-secondary);margin-top:4px;line-height:1.5">${escHtml(r.content)}</div>
         </div>
       `).join('');
       input.style.display = 'none';
       input.value = '';
-    }).catch(() => toast('搜索失败', 'error'));
+    }).catch(() => toast('failed', 'error'));
 }
 
 // ================================================================
-// 团队文件
+// Team Files
 // ================================================================
 var fbMode = 'workspace';
 var fbCurrentPath = '';
@@ -191,9 +191,9 @@ function fbRootIcon(id) {
 }
 
 function fbRootDesc(id) {
-  if (id === 'shared') return '全员可访问';
-  if (id === 'mine') return '仅您与管理员';
-  if (id === 'users') return '管理员查看各账号';
+  if (id === 'shared') return 'Shared access';
+  if (id === 'mine') return 'Administrator';
+  if (id === 'users') return 'Administrator';
   return '';
 }
 
@@ -227,12 +227,12 @@ function updateFbActions(canUpload) {
 }
 
 function loadDrives() {
-  if (!getKejiToken() && window.kejiAuthReady !== true) {
+  if (!getAstraMindToken() && window.astraMindAuthReady !== true) {
     var items = document.getElementById('fbItems');
-    if (items) items.innerHTML = '<div class="empty-list">请先登录后再使用团队文件</div>';
+    if (items) items.innerHTML = '<div class="empty-list">Sign inUseTeam Files</div>';
     return;
   }
-  kejiFetch('/api/files/roots').then(function(r) {
+  astraMindFetch('/api/files/roots').then(function(r) {
     if (!r.ok) {
       return r.json().then(function(d) {
         throw new Error(d.detail || ('HTTP ' + r.status));
@@ -248,7 +248,7 @@ function loadDrives() {
       if (first) first.classList.add('active');
       listFiles(fbRoots[0].path);
     } else {
-      return kejiFetch('/api/files/drives').then(function(r2) { return r2.json(); }).then(function(legacy) {
+      return astraMindFetch('/api/files/drives').then(function(r2) { return r2.json(); }).then(function(legacy) {
         fbMode = legacy.mode || 'legacy';
         fbRoots = (legacy.drives || []).map(function(drv) {
           return { id: 'legacy', name: drv.name, path: drv.path };
@@ -258,8 +258,8 @@ function loadDrives() {
       });
     }
   }).catch(function(e) {
-    var msg = (e && e.message) ? e.message : '加载失败';
-    if (msg.indexOf('401') >= 0) msg = '登录已失效，请重新登录';
+    var msg = (e && e.message) ? e.message : 'Load failed';
+    if (msg.indexOf('401') >= 0) msg = 'Please sign in again.';
     document.getElementById('fbPath').textContent = '—';
     document.getElementById('fbItems').innerHTML = '<div class="empty-list">' + escHtml(msg) + '</div>';
   });
@@ -267,10 +267,10 @@ function loadDrives() {
 
 function listFiles(path) {
   fbCurrentAbsPath = path;
-  document.getElementById('fbPath').textContent = '加载中…';
-  document.getElementById('fbItems').innerHTML = '<div class="loading"><div class="spinner"></div>加载中...</div>';
+  document.getElementById('fbPath').textContent = 'Loading...';
+  document.getElementById('fbItems').innerHTML = '<div class="loading"><div class="spinner"></div>Loading...</div>';
 
-  kejiFetch('/api/files/list?path=' + encodeURIComponent(path))
+  astraMindFetch('/api/files/list?path=' + encodeURIComponent(path))
     .then(function(r) {
       if (!r.ok) return r.json().then(function(err) { throw new Error(err.detail || ('HTTP ' + r.status)); });
       return r.json();
@@ -280,7 +280,7 @@ function listFiles(path) {
       fbCanWrite = !!d.can_write;
       fbCurrentPath = d.display_path || d.path;
       document.getElementById('fbPath').textContent = fbCurrentPath;
-      updateFbActions(!!d.can_upload);
+      updateFbActions(!!d.can_Upload);
 
       var items = document.getElementById('fbItems');
       items.innerHTML = '';
@@ -288,7 +288,7 @@ function listFiles(path) {
       if (d.parent) {
         var up = document.createElement('div');
         up.className = 'fb-item';
-        up.innerHTML = '<span class="item-icon">' + _dualIcon('📂', 'fa-folder-open') + '</span><span class="item-name" style="font-weight:600">.. 返回上级</span>';
+        up.innerHTML = '<span class="item-icon">' + _dualIcon('📂', 'fa-folder-open') + '</span><span class="item-name" style="font-weight:600">.. Return</span>';
         up.onclick = function() { listFiles(d.parent); };
         items.appendChild(up);
       }
@@ -311,7 +311,7 @@ function listFiles(path) {
           html += '<span class="item-name">' + escHtml(showName) + '</span>';
           html += '<span class="item-meta">' + size + ' · ' + (item.modified || '') + '</span>';
           if (item.is_supported) {
-            html += '<button class="index-btn">+ 索引</button>';
+            html += '<button class="index-btn">+ </button>';
           }
         }
         div.innerHTML = html;
@@ -332,7 +332,7 @@ function listFiles(path) {
           if (this.getAttribute('data-dir') === '0') {
             var fp = this.getAttribute('data-path');
             var fname = fp.split(/[/\\]/).pop();
-            showConfirm('打开文件', '将在服务器上用默认程序打开：\n\n' + fname, function() {
+            showConfirm('openFile', 'inserviceprogramopen: \n\n' + fname, function() {
               openLocalFile(fp);
             });
           }
@@ -341,11 +341,11 @@ function listFiles(path) {
       });
 
       if (!(d.items || []).length && !d.parent) {
-        items.innerHTML = '<div class="empty-list">此文件夹为空，可上传文件</div>';
+        items.innerHTML = '<div class="empty-list">FolderClear, Upload File</div>';
       }
     })
     .catch(function(e) {
-      document.getElementById('fbItems').innerHTML = '<div class="empty-list">❌ ' + escHtml(e.message || '加载失败') + '</div>';
+      document.getElementById('fbItems').innerHTML = '<div class="empty-list">❌ ' + escHtml(e.message || 'Load failed') + '</div>';
       updateFbActions(false);
     });
 }
@@ -355,7 +355,7 @@ function goUpDir() {
     loadDrives();
     return;
   }
-  kejiFetch('/api/files/list?path=' + encodeURIComponent(fbCurrentAbsPath))
+  astraMindFetch('/api/files/list?path=' + encodeURIComponent(fbCurrentAbsPath))
     .then(function(r) { return r.json(); })
     .then(function(d) {
       if (d.parent) {
@@ -391,67 +391,67 @@ function onFbUploadPick(input) {
     var f = files[idx++];
     var fd = new FormData();
     fd.append('file', f);
-    kejiFetch('/api/files/upload?path=' + encodeURIComponent(fbCurrentAbsPath), {
+    astraMindFetch('/api/files/Upload?path=' + encodeURIComponent(fbCurrentAbsPath), {
       method: 'POST',
       body: fd,
     }).then(function(r) { return r.json(); }).then(function(d) {
-      if (d.status === 'ok') toast('已上传: ' + (d.file_name || f.name), 'success');
-      else toast('上传失败', 'error');
+      if (d.status === 'ok') toast('Upload: ' + (d.file_name || f.name), 'success');
+      else toast('Upload failed', 'error');
       next();
     }).catch(function(e) {
-      toast('上传失败: ' + (e.message || ''), 'error');
+      toast('Upload failed: ' + (e.message || ''), 'error');
       next();
     });
   }
-  toast('正在上传 ' + files.length + ' 个文件…', 'info');
+  toast('inUpload ' + files.length + ' filesAsk a question about the selected data source...', 'info');
   next();
 }
 
 function fbCreateFolder() {
   if (!fbCurrentAbsPath) return;
-  var name = prompt('新建文件夹名称');
+  var name = prompt('Foldername');
   if (!name || !name.trim()) return;
-  kejiFetch('/api/files/mkdir', {
+  astraMindFetch('/api/files/mkdir', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ path: fbCurrentAbsPath, name: name.trim() }),
   }).then(function(r) {
-    if (!r.ok) return r.json().then(function(d) { throw new Error(d.detail || '创建失败'); });
+    if (!r.ok) return r.json().then(function(d) { throw new Error(d.detail || 'creation failed'); });
     return r.json();
   }).then(function() {
-    toast('文件夹已创建', 'success');
+    toast('Folder created', 'success');
     refreshFiles();
   }).catch(function(e) {
-    toast(e.message || '创建失败', 'error');
+    toast(e.message || 'creation failed', 'error');
   });
 }
 
 function openLocalFile(filePath) {
-  kejiFetch('/api/files/open?path=' + encodeURIComponent(filePath), { method: 'POST' })
+  astraMindFetch('/api/files/open?path=' + encodeURIComponent(filePath), { method: 'POST' })
     .then(r => r.json()).then(d => {
-      if (d.status === 'ok') toast('已打开: ' + filePath.split('\\').pop(), 'success');
-    }).catch(e => toast('打开失败: ' + e.message, 'error'));
+      if (d.status === 'ok') toast('opened: ' + filePath.split('\\').pop(), 'success');
+    }).catch(e => toast('open failed: ' + e.message, 'error'));
 }
 
 function quickIndex(filePath) {
-  kejiFetch('/api/knowledge/index', {
+  astraMindFetch('/api/knowledge/index', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ path: filePath, recursive: false })
   }).then(r => r.json()).then(d => {
-    if (d.status === 'ok') toast('✅ 已索引到知识库', 'success');
-    else toast('索引失败: ' + (d.message || d.detail || ''), 'error');
-  }).catch(e => toast('索引失败: ' + e.message, 'error'));
+    if (d.status === 'ok') toast('✅ Index to knowledge base', 'success');
+    else toast('indexing failed: ' + (d.message || d.detail || ''), 'error');
+  }).catch(e => toast('indexing failed: ' + e.message, 'error'));
 }
 function loadThinkingSetting() {
-  var enabled = localStorage.getItem('keji_show_thinking');
+  var enabled = localStorage.getItem('astramind_show_thinking');
   if (enabled === null) enabled = 'true';
   document.getElementById('setShowThinking').checked = enabled === 'true';
   updateThinkingToggleUI();
 }
 function saveThinkingSetting() {
   var checked = document.getElementById('setShowThinking').checked;
-  localStorage.setItem('keji_show_thinking', checked ? 'true' : 'false');
+  localStorage.setItem('astramind_show_thinking', checked ? 'true' : 'false');
   updateThinkingToggleUI();
 }
 function updateThinkingToggleUI() {
@@ -460,19 +460,19 @@ function updateThinkingToggleUI() {
   document.getElementById('thinkingToggleThumb').style.transform = on ? 'translateX(20px)' : 'none';
 }
 function isShowThinking() {
-  return localStorage.getItem('keji_show_thinking') !== 'false';
+  return localStorage.getItem('astramind_show_thinking') !== 'false';
 }
 
-/* ===== 图标主题切换 ===== */
+/* ===== Icon themeswitch ===== */
 function applyIconTheme(theme) {
   if (theme === 'fa') {
     document.body.classList.add('theme-fa');
   } else {
     document.body.classList.remove('theme-fa');
   }
-  localStorage.setItem('keji_icon_theme', theme);
-  if (window.kejiCurrentUser && window.kejiAuthReady && typeof kejiFetch === 'function') {
-    kejiFetch('/api/settings', {
+  localStorage.setItem('astramind_icon_theme', theme);
+  if (window.astraMindCurrentUser && window.astraMindAuthReady && typeof astraMindFetch === 'function') {
+    astraMindFetch('/api/settings', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ settings: { icon_theme: theme } }),
@@ -480,7 +480,7 @@ function applyIconTheme(theme) {
   }
 }
 function loadIconTheme() {
-  var theme = localStorage.getItem('keji_icon_theme') || 'emoji';
+  var theme = localStorage.getItem('astramind_icon_theme') || 'emoji';
   document.getElementById('setIconTheme').value = theme;
   applyIconTheme(theme);
 }
@@ -491,11 +491,11 @@ function toggleModelType() {
   document.getElementById('openaiSettings').style.display = t === 'openai' ? '' : 'none';
 }
 
-function saveKejiApiKey() {
-  var el = document.getElementById('setKejiApiKey');
+function saveAstraMindApiKey() {
+  var el = document.getElementById('setAstraMindApiKey');
   if (!el) return;
-  setKejiApiKey(el.value.trim());
-  toast('访问密钥已保存到浏览器', 'success');
+  setAstraMindApiKey(el.value.trim());
+  toast('Shared access key saved in this browser.', 'success');
   loadSecurityStatus();
 }
 
@@ -503,31 +503,31 @@ function loadSecurityStatus() {
   var hint = document.getElementById('securityStatusHint');
   if (!hint) return;
   var headers = {};
-  var token = getKejiToken();
+  var token = getAstraMindToken();
   if (token) headers['Authorization'] = 'Bearer ' + token;
   fetch('/api/security/status', { headers: headers }).then(function(r) { return r.json(); }).then(function(d) {
     if (!d.auth_enabled) {
-      hint.textContent = '服务端未启用鉴权';
+      hint.textContent = 'service';
       hint.style.color = '';
       return;
     }
     if (d.user && d.user.username) {
-      hint.textContent = '已登录：' + (d.user.display_name || d.user.username) +
-        (d.user.role === 'admin' ? '（管理员）' : '');
+      hint.textContent = 'signed in:' + (d.user.display_name || d.user.username) +
+        (d.user.role === 'admin' ? '(Administrator)' : '');
       hint.style.color = '#27ae60';
       return;
     }
-    if (window.kejiCurrentUser) {
-      hint.textContent = '已登录：' + (window.kejiCurrentUser.display_name || window.kejiCurrentUser.username);
+    if (window.astraMindCurrentUser) {
+      hint.textContent = 'signed in:' + (window.astraMindCurrentUser.display_name || window.astraMindCurrentUser.username);
       hint.style.color = '#27ae60';
       return;
     }
-    hint.textContent = '未登录（请使用账号登录；API Key 仅用于脚本调用）';
+    hint.textContent = 'Sign in(UseSign in; API Key Calls)';
     hint.style.color = '#e67e22';
   }).catch(function() { hint.textContent = ''; });
 }
 
-var _AUDIT_TYPE_LABELS = { tool_call: '工具调用', file_access: '文件访问' };
+var _AUDIT_TYPE_LABELS = { tool_call: 'Tool calls', file_access: 'File access' };
 
 function loadAuditLogs() {
   var tbody = document.getElementById('auditLogBody');
@@ -541,10 +541,10 @@ function loadAuditLogs() {
   var url = '/api/security/audit/logs?limit=' + limit + '&offset=0';
   if (eventType) url += '&event_type=' + encodeURIComponent(eventType);
 
-  if (hint) hint.textContent = '加载中…';
-  tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text-secondary);padding:20px">加载中…</td></tr>';
+  if (hint) hint.textContent = 'Loading...';
+  tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text-secondary);padding:20px">Loading...</td></tr>';
 
-  kejiFetch(url)
+  astraMindFetch(url)
     .then(function(r) {
       if (!r.ok) {
         return r.json().then(function(d) {
@@ -556,13 +556,13 @@ function loadAuditLogs() {
       return r.json();
     })
     .then(function(d) {
-      var events = d.events || [];
-      if (hint) hint.textContent = '共 ' + events.length + ' 条（最近）';
-      if (!events.length) {
-        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text-secondary);padding:24px">暂无审计记录</td></tr>';
+      var Events = d.Events || [];
+      if (hint) hint.textContent = 'total ' + Events.length + ' items()';
+      if (!Events.length) {
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text-secondary);padding:24px"></td></tr>';
         return;
       }
-      tbody.innerHTML = events.map(function(ev) {
+      tbody.innerHTML = Events.map(function(ev) {
         var typeLabel = _AUDIT_TYPE_LABELS[ev.event_type] || ev.event_type || '—';
         var toolOrAction = ev.tool_name || ev.action || '—';
         var detailParts = [];
@@ -570,13 +570,13 @@ function loadAuditLogs() {
         else if (ev.detail) detailParts.push(String(ev.detail).slice(0, 200));
         if (ev.session_id) {
           var sid = String(ev.session_id);
-          if (sid.length > 12) sid = sid.slice(0, 12) + '…';
-          detailParts.push('会话:' + sid);
+          if (sid.length > 12) sid = sid.slice(0, 12) + 'Ask a question about the selected data source...';
+          detailParts.push('session:' + sid);
         }
         var detailPlain = detailParts.join(' · ') || '—';
         var detail = escHtml(detailPlain);
         var statusCls = (ev.status === 'ok') ? 'audit-status-ok' : 'audit-status-error';
-        var statusText = ev.status === 'ok' ? '成功' : (ev.status || '—');
+        var statusText = ev.status === 'ok' ? 'Success' : (ev.status || '—');
         return '<tr>' +
           '<td>' + escHtml(ev.created_at || '—') + '</td>' +
           '<td><span class="audit-type-badge">' + escHtml(typeLabel) + '</span></td>' +
@@ -588,16 +588,16 @@ function loadAuditLogs() {
     })
     .catch(function(e) {
       if (hint) hint.textContent = '';
-      tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--danger);padding:20px">加载失败: ' + escHtml(e.message || '') + '</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--danger);padding:20px">Load failed: ' + escHtml(e.message || '') + '</td></tr>';
     });
 }
 
 function loadModelSettings() {
-  var keyEl = document.getElementById('setKejiApiKey');
-  if (keyEl) keyEl.value = getKejiApiKey();
+  var keyEl = document.getElementById('setAstraMindApiKey');
+  if (keyEl) keyEl.value = getAstraMindApiKey();
   loadSecurityStatus();
   loadAuditLogs();
-  kejiFetch('/api/settings').then(r => r.json()).then(d => {
+  astraMindFetch('/api/settings').then(r => r.json()).then(d => {
     var s = d.db_settings || {};
     if (s.model_type) document.getElementById('setModelType').value = s.model_type;
     if (s.ollama_url) document.getElementById('setOllamaUrl').value = s.ollama_url;
@@ -607,7 +607,7 @@ function loadModelSettings() {
     if (keyInput) {
       if (s.openai_api_key) keyInput.value = s.openai_api_key;
       keyInput.placeholder = s.openai_api_key_configured
-        ? '已配置（留空不修改，填写则写入 .env）'
+        ? 'configuration(Clear, Write .env)'
         : 'sk-...';
     }
     if (s.openai_model) document.getElementById('setOpenaiModel').value = s.openai_model;
@@ -641,7 +641,7 @@ function _applyMcpReloadResponse(d) {
   if (hint && d.filesystem_dirs && d.filesystem_dirs.length) {
     hint.textContent = d.filesystem_dirs.join(' · ');
   }
-  toast(d.message || 'MCP 已重新连接', 'success');
+  toast(d.message || 'MCP connection', 'success');
 }
 
 function reloadMcpFilesystem() {
@@ -649,10 +649,10 @@ function reloadMcpFilesystem() {
   var prevText = btn ? btn.textContent : '';
   if (btn) {
     btn.disabled = true;
-    btn.textContent = '连接文件 MCP…';
+    btn.textContent = 'Reloading MCP directories...';
   }
   function tryReload(url) {
-    return kejiFetch(url, { method: 'POST' }).then(function(r) {
+    return astraMindFetch(url, { method: 'POST' }).then(function(r) {
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.json();
     });
@@ -663,15 +663,15 @@ function reloadMcpFilesystem() {
     .catch(function(e) {
       var msg = String(e.message || e);
       if (msg.indexOf('404') >= 0) {
-        toast('应用失败：请先完全退出并重新启动科吉（运行 启动科吉.bat），再点「应用 MCP 目录」', 'error');
+        toast('Failed: restart AstraMind, then apply MCP directories again.', 'error');
       } else {
-        toast('应用失败: ' + msg, 'error');
+        toast('failed: ' + msg, 'error');
       }
     })
     .finally(function() {
       if (btn) {
         btn.disabled = false;
-        btn.textContent = prevText || '应用 MCP 目录（无需重启）';
+        btn.textContent = prevText || 'Apply MCP directories';
       }
     });
 }
@@ -680,7 +680,7 @@ function testModelConn() {
   var btn = document.getElementById('testModelBtn');
   var result = document.getElementById('testModelResult');
   btn.disabled = true;
-  btn.textContent = '⏳ 测试中...';
+  btn.textContent = '⏳ testing...';
   result.textContent = '';
   result.style.color = '#999';
 
@@ -696,19 +696,19 @@ function testModelConn() {
     model = document.getElementById('setOpenaiModel').value;
   }
 
-  kejiFetch('/api/models/test', {
+  astraMindFetch('/api/models/test', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ model_type: modelType, base_url: baseUrl, api_key: apiKey, model: model })
   }).then(function(r){ return r.json(); }).then(function(d){
-    result.textContent = d.message || (d.status === 'ok' ? '连接成功' : '连接失败');
+    result.textContent = d.message || (d.status === 'ok' ? 'connection succeeded' : 'Connection failed');
     result.style.color = d.status === 'ok' ? '#27ae60' : '#e74c3c';
   }).catch(function(e){
-    result.textContent = '❌ 请求失败: ' + e.message;
+    result.textContent = '❌ Request failed: ' + e.message;
     result.style.color = '#e74c3c';
   }).finally(function(){
     btn.disabled = false;
-    btn.textContent = '🔄 测试模型连接';
+    btn.textContent = '🔄 test model connection';
   });
 }
 
@@ -733,7 +733,7 @@ function saveSettings() {
     icon_theme: document.getElementById('setIconTheme') ? document.getElementById('setIconTheme').value : 'emoji',
   };
 
-  kejiFetch('/api/settings', {
+  astraMindFetch('/api/settings', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ settings })
@@ -747,20 +747,20 @@ function saveSettings() {
     }
     return r.json();
   }).then(function(d) {
-    toast(d.message || '设置已保存，请重启服务后对话生效', 'success');
+    toast(d.message || 'SettingsSaved, serviceChat', 'success');
   }).catch(function(e) {
-    toast('保存失败: ' + (e.message || '未知错误'), 'error');
+    toast('Save failed: ' + (e.message || 'Unknown error'), 'error');
   });
 }
 
-/* ===== 企业微信配置 ===== */
+/* ===== WeComconfiguration ===== */
 function loadWorkConfig() {
-  kejiFetch('/api/settings').then(function(r){return r.json()}).then(function(d){
+  astraMindFetch('/api/settings').then(function(r){return r.json()}).then(function(d){
     var s = d.db_settings || {};
     if (s.work_corp_id) document.getElementById('workCorpId').value = s.work_corp_id;
     if (s.work_agent_id) document.getElementById('workAgentId').value = s.work_agent_id;
     if (s.work_secret) document.getElementById('workSecret').value = s.work_secret;
-    var url = window.location.origin + '/api/work/callback';
+    var url = window.location.origin + '/api/work/Callsback';
     var el = document.getElementById('workCallbackUrl');
     if (el) el.textContent = url;
   }).catch(function(){});
@@ -769,27 +769,27 @@ function saveWorkConfig() {
   var c = document.getElementById('workCorpId').value.trim();
   var a = document.getElementById('workAgentId').value.trim();
   var s = document.getElementById('workSecret').value.trim();
-  if (!c || !s) { toast('请填写 CorpID 和 Secret', 'error'); return; }
-  kejiFetch('/api/settings', {
+  if (!c || !s) { toast(' CorpID and Secret', 'error'); return; }
+  astraMindFetch('/api/settings', {
     method: 'POST', headers: {'Content-Type':'application/json'},
     body: JSON.stringify({settings:{work_corp_id:c, work_agent_id:a, work_secret:s}})
-  }).then(function(){toast('企业微信配置已保存','success')}).catch(function(){toast('保存失败','error')});
+  }).then(function(){toast('WeComconfiguration saved','success')}).catch(function(){toast('Save failed','error')});
 }
 function testWorkConn() {
   var c = document.getElementById('workCorpId').value.trim();
   var a = document.getElementById('workAgentId').value.trim();
   var s = document.getElementById('workSecret').value.trim();
-  if (!c || !s) { toast('请先填写 CorpID 和 Secret', 'error'); return; }
+  if (!c || !s) { toast(' CorpID and Secret', 'error'); return; }
   var btn = document.querySelector('#page-settings .btn-primary');
   var r = document.getElementById('workTestResult');
-  btn.disabled = true; r.textContent = '测试中...'; r.style.color = '#999';
-  kejiFetch('/api/settings', {
+  btn.disabled = true; r.textContent = 'testing...'; r.style.color = '#999';
+  astraMindFetch('/api/settings', {
     method: 'POST', headers: {'Content-Type':'application/json'},
     body: JSON.stringify({settings:{work_corp_id:c, work_agent_id:a, work_secret:s}})
-  }).then(function(){return kejiFetch('/api/work/status')})
+  }).then(function(){return astraMindFetch('/api/work/status')})
    .then(function(r){return r.json()}).then(function(d){
-    if (d.connected) { r.textContent = '✅ ' + (d.message||'连接成功'); r.style.color = '#27ae60'; }
-    else { r.textContent = '❌ ' + (d.message||'连接失败'); r.style.color = '#e74c3c'; }
+    if (d.connected) { r.textContent = '✅ ' + (d.message||'connection succeeded'); r.style.color = '#27ae60'; }
+    else { r.textContent = '❌ ' + (d.message||'Connection failed'); r.style.color = '#e74c3c'; }
   }).catch(function(e){ r.textContent = '❌ ' + e.message; r.style.color = '#e74c3c'; })
    .finally(function(){ btn.disabled = false; });
 }
@@ -810,9 +810,9 @@ function loadDbConfigs() {
   var list = document.getElementById('dbConfigList');
   if (!list) return;
   list.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:40px"><div class="spinner"></div></div>';
-  kejiFetch('/api/database/configs').then(function(r){return r.json()}).then(function(data){
+  astraMindFetch('/api/database/configs').then(function(r){return r.json()}).then(function(data){
     var configs = data.configs || [];
-    if (!configs.length) { list.innerHTML = '<div style="grid-column:1/-1;padding:60px 0;text-align:center;color:var(--text-secondary);font-size:14px">暂无数据源，点击上方「新增」按钮添加</div>'; return; }
+    if (!configs.length) { list.innerHTML = '<div style="grid-column:1/-1;padding:60px 0;text-align:center;color:var(--text-secondary);font-size:14px">No data sources yet. Add one above.</div>'; return; }
     var html = '';
     configs.forEach(function(c){
       html += '<div class="db-config-card">';
@@ -820,26 +820,26 @@ function loadDbConfigs() {
       html += '<button class="btn btn-sm btn-outline" onclick="deleteDbConfig('+c.id+')" style="color:var(--danger)">'+_dualIcon('🗑️','fa-trash-can')+'</button></div>';
       html += '<div class="dcc-info">'+escHtml(c.host)+':'+c.port+' / '+escHtml(c.database_name)+'  —  '+escHtml(c.username)+'</div>';
       html += '<div class="dcc-actions">';
-      html += '<button class="btn btn-sm btn-outline" onclick="testDbConfig('+c.id+')">'+_dualIcon('🔌','fa-plug')+' 测试连接</button>';
-      html += '<button class="btn btn-sm btn-outline" onclick="scanDbConfig('+c.id+')">'+_dualIcon('📡','fa-satellite-dish')+' 扫描表结构</button>';
-      html += '<button class="btn btn-sm btn-outline" onclick="showTableMeta('+c.id+')">'+_dualIcon('📋','fa-clipboard-list')+' 表管理</button>';
+      html += '<button class="btn btn-sm btn-outline" onclick="testDbConfig('+c.id+')">'+_dualIcon('🔌','fa-plug')+' Test connection</button>';
+      html += '<button class="btn btn-sm btn-outline" onclick="scanDbConfig('+c.id+')">'+_dualIcon('📡','fa-satellite-dish')+' Table</button>';
+      html += '<button class="btn btn-sm btn-outline" onclick="showTableMeta('+c.id+')">'+_dualIcon('📋','fa-clipboard-list')+' TableAdmin</button>';
       html += '</div><div id="dbMsg_'+c.id+'" style="font-size:12px;margin-top:6px"></div></div>';
     });
     list.innerHTML = html;
-  }).catch(function(e){ list.innerHTML = '<div style="color:var(--danger);padding:20px">加载失败: '+e.message+'</div>'; });
+  }).catch(function(e){ list.innerHTML = '<div style="color:var(--danger);padding:20px">Load failed: '+e.message+'</div>'; });
 }
 
 function showDbConfigForm(editId) {
-  var body = '<div style="margin-bottom:12px"><label style="font-size:13px;font-weight:500;display:block;margin-bottom:4px">名称</label><input id="fld_name" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:6px;font-size:14px;box-sizing:border-box"></div>';
-  body += '<div style="margin-bottom:12px"><label style="font-size:13px;font-weight:500;display:block;margin-bottom:4px">类型</label><select id="fld_db_type" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:6px;font-size:14px"><option value="mysql">MySQL</option><option value="postgresql">PostgreSQL</option></select></div>';
-  body += '<div style="margin-bottom:12px"><label style="font-size:13px;font-weight:500;display:block;margin-bottom:4px">主机地址</label><input id="fld_host" value="localhost" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:6px;font-size:14px;box-sizing:border-box"></div>';
-  body += '<div style="margin-bottom:12px"><label style="font-size:13px;font-weight:500;display:block;margin-bottom:4px">端口</label><input id="fld_port" value="3306" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:6px;font-size:14px;box-sizing:border-box"></div>';
-  body += '<div style="margin-bottom:12px"><label style="font-size:13px;font-weight:500;display:block;margin-bottom:4px">数据库名</label><input id="fld_database_name" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:6px;font-size:14px;box-sizing:border-box"></div>';
-  body += '<div style="margin-bottom:12px"><label style="font-size:13px;font-weight:500;display:block;margin-bottom:4px">用户名</label><input id="fld_username" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:6px;font-size:14px;box-sizing:border-box"></div>';
-  body += '<div style="margin-bottom:12px"><label style="font-size:13px;font-weight:500;display:block;margin-bottom:4px">密码</label><input id="fld_password" type="password" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:6px;font-size:14px;box-sizing:border-box"></div>';
-  showDialog(editId?'编辑数据源':'新增数据源', body+'<div style="display:flex;gap:8px;margin-top:4px"><button class="btn btn-primary" onclick="saveDbConfigFromForm('+(editId||'null')+')">💾 保存</button><button class="btn btn-outline" onclick="closeDialog()">取消</button></div>');
+  var body = '<div style="margin-bottom:12px"><label style="font-size:13px;font-weight:500;display:block;margin-bottom:4px">Name</label><input id="fld_name" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:6px;font-size:14px;box-sizing:border-box"></div>';
+  body += '<div style="margin-bottom:12px"><label style="font-size:13px;font-weight:500;display:block;margin-bottom:4px">Type</label><select id="fld_db_type" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:6px;font-size:14px"><option value="mysql">MySQL</option><option value="postgresql">PostgreSQL</option></select></div>';
+  body += '<div style="margin-bottom:12px"><label style="font-size:13px;font-weight:500;display:block;margin-bottom:4px">Host address</label><input id="fld_host" value="localhost" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:6px;font-size:14px;box-sizing:border-box"></div>';
+  body += '<div style="margin-bottom:12px"><label style="font-size:13px;font-weight:500;display:block;margin-bottom:4px">Port</label><input id="fld_port" value="3306" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:6px;font-size:14px;box-sizing:border-box"></div>';
+  body += '<div style="margin-bottom:12px"><label style="font-size:13px;font-weight:500;display:block;margin-bottom:4px">Database name</label><input id="fld_database_name" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:6px;font-size:14px;box-sizing:border-box"></div>';
+  body += '<div style="margin-bottom:12px"><label style="font-size:13px;font-weight:500;display:block;margin-bottom:4px">Username</label><input id="fld_username" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:6px;font-size:14px;box-sizing:border-box"></div>';
+  body += '<div style="margin-bottom:12px"><label style="font-size:13px;font-weight:500;display:block;margin-bottom:4px">Password</label><input id="fld_password" type="password" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:6px;font-size:14px;box-sizing:border-box"></div>';
+  showDialog(editId ? 'Edit data source' : 'Add data source', body+'<div style="display:flex;gap:8px;margin-top:4px"><button class="btn btn-primary" onclick="saveDbConfigFromForm('+(editId||'null')+')">💾 Save</button><button class="btn btn-outline" onclick="closeDialog()">Cancel</button></div>');
   if (editId) {
-    kejiFetch('/api/database/configs/'+editId).then(function(r){return r.json()}).then(function(d){
+    astraMindFetch('/api/database/configs/'+editId).then(function(r){return r.json()}).then(function(d){
       var cfg = d.config||{};
       ['name','host','database_name','username'].forEach(function(k){var el=document.getElementById('fld_'+k);if(el&&cfg[k])el.value=cfg[k];});
       var p=document.getElementById('fld_port');if(p&&cfg.port)p.value=cfg.port;
@@ -850,51 +850,51 @@ function showDbConfigForm(editId) {
 
 function saveDbConfigFromForm(editId) {
   var data={};['name','db_type','host','port','database_name','username','password'].forEach(function(k){var el=document.getElementById('fld_'+k);if(el)data[k]=el.value;});
-  if(!data.name||!data.host||!data.database_name){alert('请填写必填字段');return;}
+  if(!data.name||!data.host||!data.database_name){alert('Required fields are missing.');return;}
   var url=editId?'/api/database/configs/'+editId:'/api/database/configs';
   var method=editId?'PUT':'POST';
-  kejiFetch(url,{method:method,headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
-  .then(function(r){return r.json()}).then(function(d){if(d.status==='ok'){closeDialog();loadDbConfigs();}else{alert('保存失败: '+(d.detail||'未知错误'));}})
-  .catch(function(e){alert('请求失败: '+e.message);});
+  astraMindFetch(url,{method:method,headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
+  .then(function(r){return r.json()}).then(function(d){if(d.status==='ok'){closeDialog();loadDbConfigs();}else{alert('Save failed: '+(d.detail||'Unknown error'));}})
+  .catch(function(e){alert('Request failed: '+e.message);});
 }
 
-function deleteDbConfig(id){if(!confirm('确定删除此数据源？关联的表元数据也会被删除。'))return;kejiFetch('/api/database/configs/'+id,{method:'DELETE'}).then(function(){loadDbConfigs();}).catch(function(e){alert('删除失败: '+e.message);});}
-function testDbConfig(id){var el=document.getElementById('dbMsg_'+id);if(el)el.innerHTML='<span style="color:#888">⏳ 测试中...</span>';kejiFetch('/api/database/configs/'+id+'/test',{method:'POST'}).then(function(r){return r.json()}).then(function(d){if(el)el.innerHTML='<span style="color:'+(d.status==='ok'?'green':'red')+'">'+escHtml(d.message)+'</span>';}).catch(function(e){if(el)el.innerHTML='<span style="color:red">请求失败: '+escHtml(e.message)+'</span>';});}
-function scanDbConfig(id){var el=document.getElementById('dbMsg_'+id);if(el)el.innerHTML='<span style="color:#888">⏳ 扫描表结构中...</span>';kejiFetch('/api/database/configs/'+id+'/scan',{method:'POST'}).then(function(r){return r.json()}).then(function(d){if(el)el.innerHTML='<span style="color:green">✅ '+escHtml(d.message)+'</span>';}).catch(function(e){if(el)el.innerHTML='<span style="color:red">❌ 扫描失败: '+escHtml(e.message)+'</span>';});}
+function deleteDbConfig(id){if(!confirm('Delete this data source? Table metadata will also be deleted.'))return;astraMindFetch('/api/database/configs/'+id,{method:'DELETE'}).then(function(){loadDbConfigs();}).catch(function(e){alert('Delete failed: '+e.message);});}
+function testDbConfig(id){var el=document.getElementById('dbMsg_'+id);if(el)el.innerHTML='<span style="color:#888">⏳ testing...</span>';astraMindFetch('/api/database/configs/'+id+'/test',{method:'POST'}).then(function(r){return r.json()}).then(function(d){if(el)el.innerHTML='<span style="color:'+(d.status==='ok'?'green':'red')+'">'+escHtml(d.message)+'</span>';}).catch(function(e){if(el)el.innerHTML='<span style="color:red">Request failed: '+escHtml(e.message)+'</span>';});}
+function scanDbConfig(id){var el=document.getElementById('dbMsg_'+id);if(el)el.innerHTML='<span style="color:#888">⏳ Table...</span>';astraMindFetch('/api/database/configs/'+id+'/scan',{method:'POST'}).then(function(r){return r.json()}).then(function(d){if(el)el.innerHTML='<span style="color:green">✅ '+escHtml(d.message)+'</span>';}).catch(function(e){if(el)el.innerHTML='<span style="color:red">❌ scan failed: '+escHtml(e.message)+'</span>';});}
 
 function showTableMeta(configId) {
-  kejiFetch('/api/database/configs/'+configId+'/metadata').then(function(r){return r.json()}).then(function(d){
-    var metas=d.metadata||[];if(!metas.length){alert('暂无表元数据，请先扫描');return;}
-    var html='<div style="max-height:400px;overflow-y:auto"><div style="font-size:13px;font-weight:500;margin-bottom:8px;color:var(--text-secondary)">共 '+metas.length+' 个表，勾选「启用问答」即可用于智能问数</div>';
+  astraMindFetch('/api/database/configs/'+configId+'/metadata').then(function(r){return r.json()}).then(function(d){
+    var metas=d.metadata||[];if(!metas.length){alert('No table metadata available.');return;}
+    var html='<div style="max-height:400px;overflow-y:auto"><div style="font-size:13px;font-weight:500;margin-bottom:8px;color:var(--text-secondary)">Total '+metas.length+' tables. Enable tables for smart query below.</div>';
     metas.forEach(function(m){
       var cols=m.columns||[];var cn=cols.map(function(c){return c.column_name}).join(', ');
-      html+='<div class="db-table-item"><div><div class="dbt-name">'+escHtml(m.table_name)+'</div><div class="dbt-info">'+(m.table_comment?escHtml(m.table_comment)+' · ':'')+cols.length+' 字段 · '+(m.row_count||'?')+' 行</div><div style="font-size:11px;color:#aaa;margin-top:2px">'+escHtml(cn.slice(0,80))+'</div></div><div class="dbt-actions"><label style="font-size:12px;display:flex;align-items:center;gap:4px;cursor:pointer"><input type="checkbox" '+(m.qa_enabled?'checked':'')+' onchange="toggleTableQa('+m.id+',this.checked)"> 问答</label></div></div>';
+      html+='<div class="db-table-item"><div><div class="dbt-name">'+escHtml(m.table_name)+'</div><div class="dbt-info">'+(m.table_comment?escHtml(m.table_comment)+' · ':'')+cols.length+' fields · '+(m.row_count||'?')+' rows</div><div style="font-size:11px;color:#aaa;margin-top:2px">'+escHtml(cn.slice(0,80))+'</div></div><div class="dbt-actions"><label style="font-size:12px;display:flex;align-items:center;gap:4px;cursor:pointer"><input type="checkbox" '+(m.qa_enabled?'checked':'')+' onchange="toggleTableQa('+m.id+',this.checked)"> Enable</label></div></div>';
     });
-    html+='</div>';showDialog('表管理 — 配置问答',html+'<div style="margin-top:12px"><button class="btn btn-outline" onclick="closeDialog()">关闭</button></div>');
-  }).catch(function(e){alert('加载失败: '+e.message);});
+    html+='</div>';showDialog('Table configuration',html+'<div style="margin-top:12px"><button class="btn btn-outline" onclick="closeDialog()">Close</button></div>');
+  }).catch(function(e){alert('Load failed: '+e.message);});
 }
 
-function toggleTableQa(metaId,enabled){kejiFetch('/api/database/metadata/'+metaId,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({qa_enabled:enabled?1:0})}).then(function(r){return r.json()}).catch(function(){});}
+function toggleTableQa(metaId,enabled){astraMindFetch('/api/database/metadata/'+metaId,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({qa_enabled:enabled?1:0})}).then(function(r){return r.json()}).catch(function(){});}
 
-function loadDbConfigSelect(){var sel=document.getElementById('sqConfigSelect');if(!sel)return;kejiFetch('/api/database/configs').then(function(r){return r.json()}).then(function(d){var configs=d.configs||[];sel.innerHTML='<option value="">-- 选择数据源 --</option>';configs.forEach(function(c){sel.innerHTML+='<option value="'+c.id+'">'+escHtml(c.name)+' ('+c.db_type+'/'+escHtml(c.database_name)+')</option>';});}).catch(function(){});}
+function loadDbConfigSelect(){var sel=document.getElementById('sqConfigSelect');if(!sel)return;astraMindFetch('/api/database/configs').then(function(r){return r.json()}).then(function(d){var configs=d.configs||[];sel.innerHTML='<option value="">-- choose data source --</option>';configs.forEach(function(c){sel.innerHTML+='<option value="'+c.id+'">'+escHtml(c.name)+' ('+c.db_type+'/'+escHtml(c.database_name)+')</option>';});}).catch(function(){});}
 
 function executeSmartQuery() {
   var configId = document.getElementById('sqConfigSelect').value;
   var input = document.getElementById('sqInput');
   var query = input.value.trim();
-  if (!configId) { toast('请先选择数据源', 'error'); return; }
-  if (!query) { toast('请输入查询内容', 'error'); return; }
+  if (!configId) { toast('choose data source', 'error'); return; }
+  if (!query) { toast('QueryContent', 'error'); return; }
 
   var msgs = document.getElementById('sqMessages');
-  var empty = msgs.querySelector('.db-side-empty');
-  if (empty) empty.remove();
+  var Clear = msgs.querySelector('.db-side-Clear');
+  if (Clear) Clear.remove();
 
-  // 用户消息
+  // Usermessage
   msgs.innerHTML += '<div class="sq-msg user">' + escHtml(query) + '</div>';
   input.value = '';
   document.getElementById('sqInput').disabled = true;
 
-  // 创建一个助手气泡，步骤+结果都在里面
+  // , Steps+Resultinpage
   var bubble = document.createElement('div');
   bubble.className = 'sq-msg assistant';
   bubble.innerHTML = '<div class="sq-steps"></div>';
@@ -913,11 +913,11 @@ function executeSmartQuery() {
     msgs.scrollTop = msgs.scrollHeight;
   }
 
-  // 用 ReadableStream 读取 SSE 流式响应（与主对话一致）
-  kejiFetch('/api/smart-query/stream', {method:'POST', headers:{'Content-Type':'application/json'},
+  //  ReadableStream Read SSE (Chatmatched)
+  astraMindFetch('/api/smart-query/stream', {method:'POST', headers:{'Content-Type':'application/json'},
     body:JSON.stringify({query:query, config_id:parseInt(configId)})
   }).then(function(resp){
-    if (!resp.ok) { throw new Error('请求失败 (' + resp.status + ')'); }
+    if (!resp.ok) { throw new Error('Request failed (' + resp.status + ')'); }
     var reader = resp.body.getReader();
     var decoder = new TextDecoder();
     var buf = '';
@@ -935,7 +935,7 @@ function executeSmartQuery() {
         buf = lines.pop() || '';
         for (var i = 0; i < lines.length; i++) {
           var line = lines[i].trim();
-          // 跳过非 data: 行（兼容 SSE 格式）
+          //  data: row (SSE format)
           if (!line || !line.startsWith('data: ')) continue;
           try {
             var ev = JSON.parse(line.slice(6));
@@ -947,23 +947,23 @@ function executeSmartQuery() {
               bubble.innerHTML += resultHtml;
               msgs.scrollTop = msgs.scrollHeight;
             } else if (ev.type === 'error') {
-              addStep(ev.message || '查询失败', 'failed');
+              addStep(ev.message || 'Queryfailed', 'failed');
               document.getElementById('sqInput').disabled = false;
             }
           } catch(e) {
-            // JSON 解析未完成，等待下一块
+            // JSON Parsecompleted, etc.
           }
         }
         msgs.scrollTop = msgs.scrollHeight;
         read();
       }).catch(function(e){
-        addStep('读取流失败: ' + e.message, 'failed');
+        addStep('Readfailed: ' + e.message, 'failed');
         document.getElementById('sqInput').disabled = false;
       });
     }
     read();
   }).catch(function(e){
-    addStep('请求失败: ' + e.message, 'failed');
+    addStep('Request failed: ' + e.message, 'failed');
     document.getElementById('sqInput').disabled = false;
     console.error('SmartQuery error:', e);
   });
@@ -973,21 +973,21 @@ function handleSqResult(el, d) {
   var summary = d.summary || '';
   var sql = d.generated_sql || '';
   var cols = d.columns || [];
-  var rows = d.data || [];
-  var total = d.total || rows.length;
+  var Runs = d.data || [];
+  var total = d.total || Runs.length;
 
   var html = '';
   if (summary) html += '<div>' + summary + '</div>';
-  if (sql) html += '<div class="sq-sql-toggle" onclick="var p=this.nextElementSibling;var d=p.style.display;if(!d||d===\'none\'){p.style.display=\'block\';this.querySelector(\'.sq-sql-arrow\').textContent=\'▼\';}else{p.style.display=\'none\';this.querySelector(\'.sq-sql-arrow\').textContent=\'▶\';}"><span class="sq-sql-arrow">▶</span> 查看 SQL</div><div class="sq-msg-sql" style="display:none;margin-top:4px">' + escHtml(sql) + '</div>';
+  if (sql) html += '<div class="sq-sql-toggle" onclick="var p=this.nextElementSibling;var d=p.style.display;if(!d||d===\'none\'){p.style.display=\'block\';this.querySelector(\'.sq-sql-arrow\').textContent=\'▼\';}else{p.style.display=\'none\';this.querySelector(\'.sq-sql-arrow\').textContent=\'▶\';}"><span class="sq-sql-arrow">▶</span> View SQL</div><div class="sq-msg-sql" style="display:none;margin-top:4px">' + escHtml(sql) + '</div>';
   if (cols.length) {
-    html += '<div style="margin-top:8px;font-size:12px;color:var(--text-secondary)">共 ' + total + ' 行</div>';
+    html += '<div style="margin-top:8px;font-size:12px;color:var(--text-secondary)">total ' + total + ' rows</div>';
     html += '<div style="overflow-x:auto;margin-top:4px"><table style="font-size:11px;border-collapse:collapse;width:100%"><thead><tr>';
     cols.forEach(function(c){ html += '<th style="padding:4px 6px;border:1px solid var(--border-light);text-align:left;white-space:nowrap">' + escHtml(c) + '</th>'; });
     html += '</tr></thead><tbody>';
-    var maxR = Math.min(rows.length, 20);
+    var maxR = Math.min(Runs.length, 20);
     for (var i=0; i<maxR; i++) {
       html += '<tr>';
-      cols.forEach(function(c){ var v = rows[i][c]; html += '<td style="padding:3px 6px;border:1px solid var(--border-light);font-size:11px">' + escHtml(v!==null&&v!==undefined?String(v):'') + '</td>'; });
+      cols.forEach(function(c){ var v = Runs[i][c]; html += '<td style="padding:3px 6px;border:1px solid var(--border-light);font-size:11px">' + escHtml(v!==null&&v!==undefined?String(v):'') + '</td>'; });
       html += '</tr>';
     }
     html += '</tbody></table></div>';
@@ -999,20 +999,20 @@ function buildSqResultHtml(d) {
   var summary = d.summary || '';
   var sql = d.generated_sql || '';
   var cols = d.columns || [];
-  var rows = d.data || [];
-  var total = d.total || rows.length;
+  var Runs = d.data || [];
+  var total = d.total || Runs.length;
   var html = '';
   if (summary) html += '<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border-light)">' + summary + '</div>';
-  if (sql) html += '<div class="sq-sql-toggle" onclick="var p=this.nextElementSibling;var d=p.style.display;if(!d||d===\'none\'){p.style.display=\'block\';this.querySelector(\'.sq-sql-arrow\').textContent=\'▼\';}else{p.style.display=\'none\';this.querySelector(\'.sq-sql-arrow\').textContent=\'▶\';}"><span class="sq-sql-arrow">▶</span> 查看 SQL</div><div class="sq-msg-sql" style="display:none;margin-top:6px">' + escHtml(sql) + '</div>';
+  if (sql) html += '<div class="sq-sql-toggle" onclick="var p=this.nextElementSibling;var d=p.style.display;if(!d||d===\'none\'){p.style.display=\'block\';this.querySelector(\'.sq-sql-arrow\').textContent=\'▼\';}else{p.style.display=\'none\';this.querySelector(\'.sq-sql-arrow\').textContent=\'▶\';}"><span class="sq-sql-arrow">▶</span> View SQL</div><div class="sq-msg-sql" style="display:none;margin-top:6px">' + escHtml(sql) + '</div>';
   if (cols.length) {
-    html += '<div style="margin-top:8px;font-size:12px;color:var(--text-secondary)">共 ' + total + ' 行</div>';
+    html += '<div style="margin-top:8px;font-size:12px;color:var(--text-secondary)">total ' + total + ' rows</div>';
     html += '<div style="overflow-x:auto;margin-top:4px"><table style="font-size:11px;border-collapse:collapse;width:100%"><thead><tr>';
     cols.forEach(function(c){ html += '<th style="padding:4px 6px;border:1px solid var(--border-light);text-align:left;white-space:nowrap">' + escHtml(c) + '</th>'; });
     html += '</tr></thead><tbody>';
-    var maxR = Math.min(rows.length, 20);
+    var maxR = Math.min(Runs.length, 20);
     for (var i=0; i<maxR; i++) {
       html += '<tr>';
-      cols.forEach(function(c){ var v = rows[i][c]; html += '<td style="padding:3px 6px;border:1px solid var(--border-light);font-size:11px">' + escHtml(v!==null&&v!==undefined?String(v):'') + '</td>'; });
+      cols.forEach(function(c){ var v = Runs[i][c]; html += '<td style="padding:3px 6px;border:1px solid var(--border-light);font-size:11px">' + escHtml(v!==null&&v!==undefined?String(v):'') + '</td>'; });
       html += '</tr>';
     }
     html += '</tbody></table></div>';
@@ -1029,7 +1029,7 @@ function showDialog(title,bodyHtml){
 }
 function closeDialog(){var o=window._dlgOverlay;if(o){document.body.removeChild(o);window._dlgOverlay=null;}}
 
-// ===== Token 统计页面 =====
+// ===== Token Statspage =====
 var _statsData = null;
 var _statsSort = 'date';
 var _statsFilter = 'all';
@@ -1046,18 +1046,18 @@ function formatNumberFull(n) {
   return (n || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 }
 
-// ---- 时间筛选 ----
+// ---- time ----
 function getDateRange(range) {
   var now = new Date();
   var start = new Date(now);
   start.setHours(0,0,0,0);
-  if (range === 'today') {
+  if (range === 'Today') {
     return { start: start, end: now };
-  } else if (range === 'week') {
+  } else if (range === 'Week') {
     var day = now.getDay() || 7;
     start.setDate(now.getDate() - day + 1);
     return { start: start, end: now };
-  } else if (range === 'month') {
+  } else if (range === 'Month') {
     start.setDate(1);
     return { start: start, end: now };
   }
@@ -1082,9 +1082,9 @@ function setStatsFilter(range) {
   if (_statsData) renderAll();
 }
 
-// ---- 加载与渲染 ----
+// ----  ----
 function loadStats() {
-  kejiFetch('/api/stats/tokens').then(function(r){return r.json()}).then(function(d){
+  astraMindFetch('/api/stats/Tokens').then(function(r){return r.json()}).then(function(d){
     _statsData = d;
     renderAll();
   }).catch(function(){
@@ -1094,7 +1094,7 @@ function loadStats() {
 }
 
 function loadToolPage() {
-  kejiFetch('/api/stats/tools?days=30').then(function(r){return r.json()}).then(function(d){
+  astraMindFetch('/api/stats/tools?days=30').then(function(r){return r.json()}).then(function(d){
     renderToolPage(d);
   }).catch(function(){});
 }
@@ -1104,64 +1104,64 @@ function renderToolPage(data) {
   var t = data.totals;
   var g = function(id){ return document.getElementById(id); };
 
-  g('tsNumCalls').textContent = formatNumber(t.total_calls || 0);
+  g('tsNumCalls').textContent = formatNumber(t.total_Callss || 0);
   g('tsNumSuccess').textContent = formatNumber(t.success_count || 0);
   g('tsNumErrors').textContent = formatNumber(t.error_count || 0);
 
   var totalTokens = (t.total_prompt || 0) + (t.total_completion || 0);
   g('tsNumTokens').textContent = formatNumber(totalTokens);
 
-  var cost = t.total_cost || 0;
-  g('tsNumTotalCost').textContent = cost < 0.01 && cost > 0 ? '< \u00a50.01' : '\u00a5' + cost.toFixed(4);
+  var Cost = t.total_Cost || 0;
+  g('tsNumTotalCost').textContent = Cost < 0.01 && Cost > 0 ? '< \u00a50.01' : '\u00a5' + Cost.toFixed(4);
 
   var tbody = document.getElementById('toolsTableBody');
-  var empty = document.getElementById('toolsEmpty');
+  var Clear = document.getElementById('toolsEmpty');
   var tools = data.by_tool || [];
-  if (!tools.length) { tbody.innerHTML = ''; if (empty) empty.style.display = 'block'; return; }
-  if (empty) empty.style.display = 'none';
+  if (!tools.length) { tbody.innerHTML = ''; if (Clear) Clear.style.display = 'block'; return; }
+  if (Clear) Clear.style.display = 'none';
 
   var html = '';
   for (var i = 0; i < tools.length; i++) {
     var t2 = tools[i];
-    var tc = t2.total_cost || 0;
-    var costStr = tc < 0.01 && tc > 0 ? '<\u00a50.01' : '\u00a5' + tc.toFixed(4);
+    var tc = t2.total_Cost || 0;
+    var CostStr = tc < 0.01 && tc > 0 ? '<\u00a50.01' : '\u00a5' + tc.toFixed(4);
     html += '<tr><td>' + (i + 1) + '</td>' +
       '<td>' + (t2.tool_name || '-') + '</td>' +
-      '<td class="num">' + formatNumber(t2.call_count || 0) + '</td>' +
+      '<td class="num">' + formatNumber(t2.calls_count || 0) + '</td>' +
       '<td class="num" style="color:var(--success)">' + formatNumber(t2.success_count || 0) + '</td>' +
       '<td class="num" style="color:var(--danger)">' + formatNumber(t2.error_count || 0) + '</td>' +
       '<td class="num">' + formatNumber(t2.avg_duration_ms || 0) + '</td>' +
       '<td class="num">' + formatNumber(t2.total_prompt || 0) + '</td>' +
       '<td class="num">' + formatNumber(t2.total_completion || 0) + '</td>' +
       '<td class="num">' + formatNumber(t2.total_cached || 0) + '</td>' +
-      '<td class="num">' + costStr + '</td></tr>';
+      '<td class="num">' + CostStr + '</td></tr>';
   }
   tbody.innerHTML = html;
   var p = document.getElementById('toolsStatsPeriod');
-  if (p) p.textContent = '(近30天)';
+  if (p) p.textContent = '(30)';
 }
 
 function renderAll() {
   if (!_statsData) return;
   var filtered = filterByRange(_statsData.conversations, _statsFilter);
-  var total = { conversations: filtered.length, prompt_tokens: 0, completion_tokens: 0, total_tokens: 0, cached_tokens: 0, cost: 0 };
+  var total = { conversations: filtered.length, prompt_Tokens: 0, completion_Tokens: 0, total_Tokens: 0, cached_Tokens: 0, Cost: 0 };
   for (var i = 0; i < filtered.length; i++) {
     var c = filtered[i];
-    total.prompt_tokens += c.prompt_tokens || 0;
-    total.completion_tokens += c.completion_tokens || 0;
-    total.total_tokens += c.total_tokens || 0;
-    total.cached_tokens += c.cached_tokens || 0;
-    total.cost += c.cost || 0;
+    total.prompt_Tokens += c.prompt_Tokens || 0;
+    total.completion_Tokens += c.completion_Tokens || 0;
+    total.total_Tokens += c.total_Tokens || 0;
+    total.cached_Tokens += c.cached_Tokens || 0;
+    total.Cost += c.Cost || 0;
   }
   renderStatsSummary(total);
   drawDonutChart(total);
   renderStatsTable(filtered);
 }
 
-// ---- 统计卡片 ----
+// ---- Statscard ----
 function renderStatsSummary(total) {
-  var idMap = { convs: 'sNumConvs', total: 'sNumTotal', prompt: 'sNumPrompt', completion: 'sNumCompletion', cached: 'sNumCached', cost: 'sNumCost' };
-  var valMap = { convs: total.conversations, total: total.total_tokens, prompt: total.prompt_tokens, completion: total.completion_tokens, cached: total.cached_tokens, cost: total.cost };
+  var idMap = { convs: 'sNumConvs', total: 'sNumTotal', prompt: 'sNumPrompt', completion: 'sNumCompletion', cached: 'sNumCached', Cost: 'sNumCost' };
+  var valMap = { convs: total.conversations, total: total.total_Tokens, prompt: total.prompt_Tokens, completion: total.completion_Tokens, cached: total.cached_Tokens, Cost: total.Cost };
   var cards = document.querySelectorAll('#statsSummary .s-card');
   var isLocal = _statsData && _statsData.is_local;
   var modelName = (_statsData && _statsData.model) || '';
@@ -1170,9 +1170,9 @@ function renderStatsSummary(total) {
     var key = cards[i].dataset.key;
     var el = document.getElementById(idMap[key]);
     if (!el) continue;
-    if (key === 'cost') {
+    if (key === 'Cost') {
       if (isLocal) {
-        el.textContent = '免费';
+        el.textContent = 'Free';
       } else if (valMap[key] < 0.01 && valMap[key] > 0) {
         el.textContent = '< \u00a50.01';
       } else {
@@ -1186,23 +1186,23 @@ function renderStatsSummary(total) {
 
   var hint = document.getElementById('sCostModelHint');
   if (hint) {
-    hint.textContent = isLocal ? '(本地免费)' : '(' + modelName + ')';
+    hint.textContent = isLocal ? '(Free)' : '(' + modelName + ')';
   }
 }
 
-// ---- Canvas 3D 扇形图 + Hover 交互 ----
+// ---- Canvas 3D pie chart + Hover  ----
 var _donutColors = { prompt: '#7c4dff', completion: '#00c853', cached: '#00bcd4' };
 
 function drawDonutChart(total, hoverIdx) {
   var canvas = document.getElementById('donutChart');
   if (!canvas) return;
-  // 未传 hoverIdx 时从 canvas 缓存读取（兼容 renderAll 无参调用）
+  //  hoverIdx  canvas cacheRead( renderAll Calls)
   if (hoverIdx === undefined) hoverIdx = canvas._hoverIdx != null ? canvas._hoverIdx : -1;
   var ctx = canvas.getContext('2d');
   var W = canvas.width, H = canvas.height;
   var cx = W / 2, cy = H / 2;
 
-  // 首次绘制：固定尺寸 + 绑定鼠标事件
+  // :  + 
   if (!canvas._sized) {
     canvas._sized = true;
     canvas.width = 280;
@@ -1213,14 +1213,14 @@ function drawDonutChart(total, hoverIdx) {
 
   var outerR = 110, innerR = 70;
 
-  // 根据图例状态构建可见扇区
+  // legendStatus
   var segs = [];
-  if (_legendState.prompt && total.prompt_tokens > 0)
-    segs.push({ key:'prompt', val:total.prompt_tokens, color:_donutColors.prompt, label:'输入令牌' });
-  if (_legendState.completion && total.completion_tokens > 0)
-    segs.push({ key:'completion', val:total.completion_tokens, color:_donutColors.completion, label:'输出令牌' });
-  if (_legendState.cached && total.cached_tokens > 0)
-    segs.push({ key:'cached', val:total.cached_tokens, color:_donutColors.cached, label:'缓存命中' });
+  if (_legendState.prompt && total.prompt_Tokens > 0)
+    segs.push({ key:'prompt', val:total.prompt_Tokens, color:_donutColors.prompt, label:'inputTokens' });
+  if (_legendState.completion && total.completion_Tokens > 0)
+    segs.push({ key:'completion', val:total.completion_Tokens, color:_donutColors.completion, label:'Output' });
+  if (_legendState.cached && total.cached_Tokens > 0)
+    segs.push({ key:'cached', val:total.cached_Tokens, color:_donutColors.cached, label:'cache hit' });
 
   var totalVal = segs.reduce(function(s, s2){ return s + s2.val; }, 0);
   ctx.clearRect(0, 0, W, H);
@@ -1237,7 +1237,7 @@ function drawDonutChart(total, hoverIdx) {
     return;
   }
 
-  // ── 1. 整环投影（浮空效果） ──
+  // ── 1. (Clear) ──
   ctx.save();
   ctx.shadowColor = 'rgba(0,0,0,0.10)';
   ctx.shadowBlur = 14;
@@ -1251,11 +1251,11 @@ function drawDonutChart(total, hoverIdx) {
   ctx.fill();
   ctx.restore();
 
-  // ── 2. 绘制各个扇区（hover 放大 + 丝滑动画） ──
+  // ── 2. (hover  + ) ──
   var segData = [];
   var startAngle = -Math.PI / 2;
 
-  // 单值展开量：_currentExpand 由动画引擎驱动，始终平滑过渡
+  // : _currentExpand engine, 
   var expandAmt = canvas._currentExpand || 0;
   var actualHover = canvas._hoverIdx != null ? canvas._hoverIdx : hoverIdx;
 
@@ -1264,7 +1264,7 @@ function drawDonutChart(total, hoverIdx) {
     var isHover = (i === actualHover);
     var expand = isHover ? expandAmt : 0;
     var segOuter = outerR + expand;
-    var segInner = innerR - expand * 0.6;   // 内圈缩得少一点，视觉更平衡
+    var segInner = innerR - expand * 0.6;   // , 
 
     ctx.beginPath();
     ctx.arc(cx, cy, segOuter, startAngle, startAngle + angle);
@@ -1273,7 +1273,7 @@ function drawDonutChart(total, hoverIdx) {
     ctx.fillStyle = segs[i].color;
     ctx.fill();
 
-    // 记录扇区数据（标准化角度，0 = 正上方顺时针）
+    // data(, 0 = above)
     var normStart = startAngle + Math.PI / 2;
     if (normStart < 0) normStart += Math.PI * 2;
     var normEnd = startAngle + angle + Math.PI / 2;
@@ -1287,21 +1287,21 @@ function drawDonutChart(total, hoverIdx) {
     startAngle += angle;
   }
 
-  // 缓存供 hover 检测
+  // cache hover check
   canvas._segData = segData;
   canvas._totalVal = totalVal;
   canvas._cx = cx; canvas._cy = cy;
   canvas._outerR = outerR; canvas._innerR = innerR;
   canvas._hoverIdx = hoverIdx != null ? hoverIdx : -1;
 
-  // 更新中心文字 & 图例
+  // in & legend
   document.getElementById('donutTotal').textContent = formatNumber(totalVal);
-  document.getElementById('legendPrompt').textContent = formatNumberFull(total.prompt_tokens);
-  document.getElementById('legendCompletion').textContent = formatNumberFull(total.completion_tokens);
-  document.getElementById('legendCached').textContent = formatNumberFull(total.cached_tokens);
+  document.getElementById('legendPrompt').textContent = formatNumberFull(total.prompt_Tokens);
+  document.getElementById('legendCompletion').textContent = formatNumberFull(total.completion_Tokens);
+  document.getElementById('legendCached').textContent = formatNumberFull(total.cached_Tokens);
 }
 
-// ── 放大动画引擎（lerp 到目标值，极其简单） ──
+// ── engine(lerp Target, ) ──
 var _donutAnimId = null;
 
 function _startDonutAnim(canvas, targetIdx) {
@@ -1322,13 +1322,13 @@ function _donutTick(canvas) {
   var targetVal = canvas._animTarget >= 0 ? 6 : 0;
   canvas._currentExpand += (targetVal - canvas._currentExpand) * e;
 
-  // hoverIdx 在出口动画期间保留指向退出的扇区，动画结束后才清
+  // hoverIdx inExit, 
   if (canvas._animTarget >= 0) {
     canvas._hoverIdx = canvas._animTarget;
   } else if (t >= 1) {
     canvas._hoverIdx = -1;
   }
-  // 出口动画中(t<1)：保留 canvas._hoverIdx 不变（指向退出前的扇区）
+  // in(t<1):  canvas._hoverIdx (Exitfirst)
 
   renderAll();
 
@@ -1340,7 +1340,7 @@ function _donutTick(canvas) {
   }
 }
 
-// ── hover 检测 ──
+// ── hover check ──
 function onDonutHover(e) {
   var c = e.target;
   var rect = c.getBoundingClientRect();
@@ -1354,7 +1354,7 @@ function onDonutHover(e) {
   var dx = mx - cx, dy = my - cy;
   var dist = Math.sqrt(dx * dx + dy * dy);
 
-  // 不在圆环内 → 启动出口动画（不碰 _hoverIdx，动画引擎自己会管）
+  // in → start( _hoverIdx, engine)
   if (dist < innerR || dist > outerR || !segData.length) {
     if (c._animTarget === -1) return;
     _hideDonutTip();
@@ -1362,11 +1362,11 @@ function onDonutHover(e) {
     return;
   }
 
-  // 计算标准化角度（0 = 正上方，顺时针）
+  // (0 = above, )
   var angle = Math.atan2(dy, dx) + Math.PI / 2;
   if (angle < 0) angle += Math.PI * 2;
 
-  // 查找命中的扇区
+  // in
   var found = -1;
   for (var i = 0; i < segData.length; i++) {
     var s = segData[i], st = s.start, en = s.end;
@@ -1379,12 +1379,12 @@ function onDonutHover(e) {
     return;
   }
 
-  // 扇区切换 → 启动动画
+  // switch → start
   if (c._animTarget !== found) {
     _startDonutAnim(c, found);
   }
 
-  // ── 显示 tooltip ──（同上）
+  // ── display tooltip ──()
   var seg = segData[found];
   var tip = document.getElementById('donutTooltip');
   if (!tip) {
@@ -1394,7 +1394,7 @@ function onDonutHover(e) {
       'position:fixed;z-index:999;background:#1a1f2e;color:#fff;' +
       'padding:12px 16px;border-radius:10px;font-size:13px;' +
       'line-height:1.6;box-shadow:0 6px 24px rgba(0,0,0,0.3);' +
-      'pointer-events:none;font-family:-apple-system,"Microsoft YaHei",sans-serif;' +
+      'pointer-Events:none;font-family:-apple-system,"Microsoft YaHei",sans-serif;' +
       'min-width:140px;border:1px solid rgba(255,255,255,0.08)';
     document.body.appendChild(tip);
   }
@@ -1409,12 +1409,12 @@ function onDonutHover(e) {
       '<span style="font-weight:700;font-variant-numeric:tabular-nums">' + _formatNumberFull(seg.val) + '</span>' +
     '</div>' +
     '<div style="display:flex;justify-content:space-between;gap:24px;padding-left:18px">' +
-      '<span style="color:rgba(255,255,255,0.5)">占比</span>' +
+      '<span style="color:rgba(255,255,255,0.5)"></span>' +
       '<span style="font-weight:600">' + pct + '%</span>' +
     '</div>';
   tip.style.display = 'block';
 
-  // tooltip 定位（不超出视口）
+  // tooltip ()
   var tx = e.clientX + 16, ty = e.clientY - 12;
   var tw = 160, th = 90;
   if (tx + tw > window.innerWidth) tx = e.clientX - tw - 10;
@@ -1436,12 +1436,12 @@ function _hideDonutTip() {
   if (tip) tip.style.display = 'none';
 }
 
-// 带千分位的数字格式化（避免与全局 formatNumberFull 冲突）
+// CountFormat( formatNumberFull )
 function _formatNumberFull(n) {
   return (n || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 }
 
-// ---- 图例点击切换 ----
+// ---- legendswitch ----
 function toggleLegend(key) {
   _legendState[key] = !_legendState[key];
   var item = document.querySelector('.legend-item[data-key="'+key+'"]');
@@ -1457,24 +1457,24 @@ document.addEventListener('click', function(e){
   }
 });
 
-// ---- 统计表格 ----
+// ---- StatsTable ----
 function renderStatsTable(convs) {
   var tbody = document.getElementById('statsTableBody');
-  var empty = document.getElementById('statsEmpty');
+  var Clear = document.getElementById('statsEmpty');
   if (!convs || !convs.length) {
     tbody.innerHTML = '';
-    empty.style.display = 'block';
+    Clear.style.display = 'block';
     return;
   }
-  empty.style.display = 'none';
+  Clear.style.display = 'none';
 
   var sorted = convs.slice();
   if (_statsSort === 'date') {
     sorted.sort(function(a, b){ return (b.date || '') > (a.date || '') ? 1 : -1; });
-  } else if (_statsSort === 'tokens') {
-    sorted.sort(function(a, b){ return (b.total_tokens || 0) - (a.total_tokens || 0); });
-  } else if (_statsSort === 'cost') {
-    sorted.sort(function(a, b){ return (b.cost || 0) - (a.cost || 0); });
+  } else if (_statsSort === 'Tokens') {
+    sorted.sort(function(a, b){ return (b.total_Tokens || 0) - (a.total_Tokens || 0); });
+  } else if (_statsSort === 'Cost') {
+    sorted.sort(function(a, b){ return (b.Cost || 0) - (a.Cost || 0); });
   }
 
   var isLocal = _statsData && _statsData.is_local;
@@ -1482,30 +1482,30 @@ function renderStatsTable(convs) {
   var html = '';
   for (var i = 0; i < sorted.length; i++) {
     var c = sorted[i];
-    var title = (c.title || '新对话').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    var title = (c.title || 'New Chat').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     var dateStr = (c.date || '').slice(0, 16).replace('T', ' ');
-    costStr = '';
+    CostStr = '';
     if (isLocal) {
-      costStr = '免费';
-    } else if (c.cost == null || c.cost === 0) {
-      costStr = '¥0';
-    } else if (c.cost < 0.01) {
-      costStr = '< ¥0.01';
+      CostStr = 'Free';
+    } else if (c.Cost == null || c.Cost === 0) {
+      CostStr = '¥0';
+    } else if (c.Cost < 0.01) {
+      CostStr = '< ¥0.01';
     } else {
-      costStr = '¥' + c.cost.toFixed(2);
+      CostStr = '¥' + c.Cost.toFixed(2);
     }
     var srcHint = '';
-    if (c.usage_source === 'estimated') srcHint = ' <span class="usage-tag est" title="tiktoken 估算，非 API 实测">估</span>';
-    else if (c.usage_source === 'api') srcHint = ' <span class="usage-tag api" title="DeepSeek API 返回的 usage，含系统提示与上下文">实测</span>';
+    if (c.usage_source === 'estimated') srcHint = ' <span class="usage-tag est" title="tiktoken , API key"></span>';
+    else if (c.usage_source === 'api') srcHint = ' <span class="usage-tag api" title="DeepSeekAPI keyReturn usage, includingPrompt"></span>';
     html += '<tr onclick="loadConversation(\'' + c.id + '\')">'
       + '<td>' + (i + 1) + '</td>'
       + '<td class="conv-title" title="' + title + '">' + title + srcHint + '</td>'
       + '<td>' + dateStr + '</td>'
-      + '<td class="num">' + formatNumberFull(c.prompt_tokens) + '</td>'
-      + '<td class="num">' + formatNumberFull(c.completion_tokens) + '</td>'
-      + '<td class="num">' + (c.cached_tokens ? formatNumberFull(c.cached_tokens) : '-') + '</td>'
-      + '<td class="num"><strong>' + formatNumberFull(c.total_tokens) + '</strong></td>'
-      + '<td class="num">' + costStr + '</td>'
+      + '<td class="num">' + formatNumberFull(c.prompt_Tokens) + '</td>'
+      + '<td class="num">' + formatNumberFull(c.completion_Tokens) + '</td>'
+      + '<td class="num">' + (c.cached_Tokens ? formatNumberFull(c.cached_Tokens) : '-') + '</td>'
+      + '<td class="num"><strong>' + formatNumberFull(c.total_Tokens) + '</strong></td>'
+      + '<td class="num">' + CostStr + '</td>'
       + '<td class="num">' + c.message_count + '</td>'
       + '</tr>';
   }

@@ -7,28 +7,28 @@ let splitConvId = '';
 let isSplitStreaming = false;
 let fbHistory = [];
 let currentReader = null;
-let debugEvents = [];        // 调试事件缓冲
+let debugEvents = [];
 let debugActiveTab = 'events';
 
-// ── 登录态 / API Key（用户 JWT 优先）──
-window.kejiCurrentUser = null;
-window.kejiAuthReady = false;
+// Sign-in / API key helpers. User JWT takes precedence over the shared API key.
+window.astraMindCurrentUser = null;
+window.astraMindAuthReady = false;
 
-function getKejiToken() {
-  return localStorage.getItem('keji_token') || '';
+function getAstraMindToken() {
+  return localStorage.getItem('astramind_token') || '';
 }
-function setKejiToken(token) {
-  if (token) localStorage.setItem('keji_token', token);
-  else localStorage.removeItem('keji_token');
+function setAstraMindToken(token) {
+  if (token) localStorage.setItem('astramind_token', token);
+  else localStorage.removeItem('astramind_token');
 }
-function getKejiApiKey() {
-  return localStorage.getItem('keji_api_key') || '';
+function getAstraMindApiKey() {
+  return localStorage.getItem('astramind_api_key') || '';
 }
-function setKejiApiKey(key) {
-  if (key) localStorage.setItem('keji_api_key', key);
-  else localStorage.removeItem('keji_api_key');
+function setAstraMindApiKey(key) {
+  if (key) localStorage.setItem('astramind_api_key', key);
+  else localStorage.removeItem('astramind_api_key');
 }
-function kejiAuthHeaders(extra) {
+function astramindAuthHeaders(extra) {
   var h = {};
   if (extra) {
     if (extra instanceof Headers) {
@@ -37,12 +37,12 @@ function kejiAuthHeaders(extra) {
       Object.assign(h, extra);
     }
   }
-  var token = getKejiToken();
+  var token = getAstraMindToken();
   if (token) {
     h['Authorization'] = 'Bearer ' + token;
   } else {
-    var key = getKejiApiKey();
-    // 勿把未替换的环境变量占位符或空串当作 API Key，否则会一直 401
+    var key = getAstraMindApiKey();
+    // Shared API key configured by the user or environment.
     if (key && key.indexOf('${') < 0 && key.length >= 8) {
       h['Authorization'] = 'Bearer ' + key;
       h['X-API-Key'] = key;
@@ -50,27 +50,27 @@ function kejiAuthHeaders(extra) {
   }
   return h;
 }
-function kejiFetch(url, options) {
+function astraMindFetch(url, options) {
   options = options || {};
-  var headers = kejiAuthHeaders(options.headers);
+  var headers = astramindAuthHeaders(options.headers);
   return fetch(url, Object.assign({}, options, { headers: headers })).then(function(res) {
     if (res.status === 401) {
-      var hadSession = !!window.kejiAuthReady && !window.kejiJustLoggedIn;
+      var hadSession = !!window.astraMindAuthReady && !window.astraMindJustLoggedIn;
       var isCoreAuth =
         url.indexOf('/api/auth/me') >= 0 ||
         url.indexOf('/api/admin/') >= 0;
       if (hadSession && isCoreAuth) {
-        setKejiToken('');
-        window.kejiAuthReady = false;
-        window.kejiCurrentUser = null;
+        setAstraMindToken('');
+        window.astraMindAuthReady = false;
+        window.astraMindCurrentUser = null;
         if (typeof showLoginOverlay === 'function') {
-          showLoginOverlay('登录已过期，请重新登录');
+          showLoginOverlay('Please sign in again.');
         }
       } else if (typeof showLoginOverlay === 'function') {
         var overlay = document.getElementById('loginOverlay');
         if (overlay && overlay.classList.contains('open')) {
           var errEl = document.getElementById('loginError');
-          if (errEl && errEl.textContent.indexOf('过期') >= 0) errEl.textContent = '';
+          if (errEl && errEl.textContent.indexOf('') >= 0) errEl.textContent = '';
         }
       }
     }
@@ -78,7 +78,7 @@ function kejiFetch(url, options) {
   });
 }
 
-let agentMode = localStorage.getItem('keji_agent_mode') || 'react';
+let agentMode = localStorage.getItem('astramind_agent_mode') || 'react';
 let currentPlan = null;
 
 var _emojiFA = {
@@ -102,7 +102,7 @@ var _emojiFA = {
   '🔎': 'fa-magnifying-glass', '🛠': 'fa-screwdriver-wrench',
 };
 
-// 工具专属 emoji 图标（供 loadTools 使用）
+// Tools emoji ( loadTools Use)
 var _toolIcons = {
   get_time: '🕐', calculator: '🔢', read_file: '📄', web_search: '🌐',
   browse_files: '📂', search_files: '🔍', read_document: '📖',
@@ -122,7 +122,7 @@ var _toolIcons = {
   db_execute_query: '⚡', db_test_connection: '🔗', db_disconnect: '🔌',
 };
 
-// 工具专属 FA 图标
+// Tools FA 
 var _toolFA = {
   get_time: 'fa-clock', calculator: 'fa-calculator', read_file: 'fa-file-lines',
   web_search: 'fa-globe', browse_files: 'fa-folder-open', search_files: 'fa-search',
@@ -144,12 +144,12 @@ var _toolFA = {
   db_execute_query: 'fa-bolt', db_test_connection: 'fa-link', db_disconnect: 'fa-plug-circle-xmark',
 };
 
-// 输出双版本图标 HTML
+// Output HTML
 function _dualIcon(emoji, faClass) {
   if (!faClass) faClass = _emojiFA[emoji] || 'fa-circle';
   return '<span class="icon-emoji">' + emoji + '</span><i class="icon-fa fa-solid ' + faClass + '"></i>';
 }
-// 将文本中的已知 emoji 替换为双图标 HTML（用于思考面板等 textContent → innerHTML 迁移）
+// textin emoji  HTML(paneletc. textContent → innerHTML )
 function _replaceEmoji(text) {
   if (!text) return text;
   var map = { '🔧': 'fa-wrench', '✅': 'fa-circle-check', '❌': 'fa-circle-xmark', '🧠': 'fa-brain', '🤔': 'fa-brain', '🔄': 'fa-rotate' };
@@ -160,19 +160,19 @@ function _replaceEmoji(text) {
   return text;
 }
 
-// 分类中文名
+// categoryChinesename
 var _catNames = {
-  utility: { emoji: '⚡', label: '常用工具', fa: 'fa-bolt' },
-  io: { emoji: '📂', label: '文件读写', fa: 'fa-folder-open' },
-  web: { emoji: '🌐', label: '网络搜索', fa: 'fa-globe' },
-  filesystem: { emoji: '📁', label: '文件管理', fa: 'fa-folder' },
-  knowledge: { emoji: '📚', label: '知识库', fa: 'fa-book-open' },
-  office: { emoji: '📝', label: '办公文档', fa: 'fa-file-pen' },
-  data: { emoji: '📊', label: '数据处理', fa: 'fa-chart-simple' },
-  general: { emoji: '🔧', label: '其他', fa: 'fa-wrench' },
+  utility: { emoji: '⚡', label: 'Tools', fa: 'fa-bolt' },
+  io: { emoji: '📂', label: 'File', fa: 'fa-folder-open' },
+  web: { emoji: '🌐', label: '', fa: 'fa-globe' },
+  filesystem: { emoji: '📁', label: 'FileAdmin', fa: 'fa-folder' },
+  knowledge: { emoji: '📚', label: 'Knowledge Base', fa: 'fa-book-open' },
+  office: { emoji: '📝', label: 'Office documents', fa: 'fa-file-pen' },
+  data: { emoji: '📊', label: 'Data processing', fa: 'fa-chart-simple' },
+  general: { emoji: '🔧', label: 'Other', fa: 'fa-wrench' },
 };
 
-// 分类配色
+// category
 var _catColors = {
   utility: { icon: '⚡', bg: '#fff3e0', color: '#e65100', border: '#ffe0b2' },
   io: { icon: '📂', bg: '#e3f2fd', color: '#1565c0', border: '#bbdefb' },
@@ -184,11 +184,11 @@ var _catColors = {
   general: { icon: '🔧', bg: '#f5f5f5', color: '#616161', border: '#e0e0e0' },
 };
 
-// 加载并分组渲染工具
+// groupTools
 function loadTools() {
   Promise.all([
-    kejiFetch('/tools').then(function(r){return r.json()}),
-    kejiFetch('/api/tools/display').then(function(r){return r.json()})
+    astraMindFetch('/tools').then(function(r){return r.json()}),
+    astraMindFetch('/api/tools/display').then(function(r){return r.json()})
   ]).then(function(data) {
     var toolsData = data[0];
     var displayData = data[1];
@@ -197,11 +197,11 @@ function loadTools() {
     if (!container) return;
 
     if (!toolsData.tools || !toolsData.tools.length) {
-      container.innerHTML = '<div style="padding:10px 0;font-size:13px;color:#999">无可用工具</div>';
+      container.innerHTML = '<div style="padding:10px 0;font-size:13px;color:#999">Available tools</div>';
       return;
     }
 
-    // 按分类分组
+    // group by category
     var groups = {};
     toolsData.tools.forEach(function(t) {
       if (!groups[t.category]) groups[t.category] = [];
@@ -229,11 +229,11 @@ function loadTools() {
     container.innerHTML = html;
   }).catch(function() {
     var container = document.getElementById('toolPanelInner');
-    if (container) container.innerHTML = '<div style="padding:10px 0;font-size:13px;color:#999">加载失败</div>';
+    if (container) container.innerHTML = '<div style="padding:10px 0;font-size:13px;color:#999">Load failed</div>';
   });
 }
 
-// 切换工具面板（丝滑动画）
+// switchTools panel()
 var _toolsLoaded = false;
 function toggleToolPanel() {
   var panel = document.getElementById('toolPanel');
@@ -251,28 +251,28 @@ function toggleToolPanel() {
 }
 
 function checkStatus() {
-  kejiFetch('/api/status').then(r => r.json()).then(d => {
+  astraMindFetch('/api/status').then(r => r.json()).then(d => {
     const dot = document.getElementById('statusDot');
     const text = document.getElementById('statusText');
     if (d.model) {
       dot.className = 'status-dot online';
       var label = d.model.type === 'openai' ? 'API' : 'Ollama';
-      text.textContent = label + ' · ' + d.model.name + ' · ' + d.knowledge.documents + ' 文档';
+      text.textContent = label + ' · ' + d.model.name + ' · ' + d.knowledge.documents + ' Document';
     } else if (d.ollama && d.ollama.available) {
       dot.className = 'status-dot online';
-      text.textContent = 'Ollama 已连接 · ' + d.knowledge.documents + ' 文档';
+      text.textContent = 'Ollama connection · ' + d.knowledge.documents + ' Document';
     } else {
       dot.className = 'status-dot offline';
-      text.textContent = '未连接';
+      text.textContent = 'connection';
     }
   }).catch(() => {
     document.getElementById('statusDot').className = 'status-dot offline';
-    document.getElementById('statusText').textContent = '服务器异常';
+    document.getElementById('statusText').textContent = 'service';
   });
 }
 
 // ================================================================
-// 聊天功能
+// 
 // ================================================================
 function escHtml(s) {
   if (!s) return '';
@@ -316,13 +316,13 @@ function getFileIcon(ext) {
 
 function renderMarkdown(text) {
   if (!text) return '';
-  // 代码块
+  // code block
   text = text.replace(/```(\w*)\n([\s\S]*?)```/g, '<pre><code>$2</code></pre>');
-  // 行内代码
+  // Runcode
   text = text.replace(/`([^`]+)`/g, '<code>$1</code>');
-  // 粗体
+  // 
   text = text.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
-  // 换行
+  // line break
   text = text.replace(/\n/g, '<br>');
   return text;
 }
@@ -336,12 +336,12 @@ function toast(msg, type = 'info') {
   setTimeout(() => t.remove(), 3000);
 }
 
-// ===== 自定义弹窗（替代系统 confirm/alert） =====
+// ===== ( confirm/alert) =====
 function showConfirm(title, message, onConfirm, onCancel) {
   var overlay = document.createElement('div'); overlay.className = 'modal-overlay';
   var card = document.createElement('div'); card.className = 'modal-card';
   card.innerHTML = '<h3>' + escHtml(title) + '</h3><p>' + escHtml(message) + '</p>' +
-    '<div class="modal-btns"><button class="btn-cancel" id="modalCancel">取消</button><button class="btn-primary" id="modalOk">确定</button></div>';
+    '<div class="modal-btns"><button class="btn-cancel" id="modalCancel">Cancel</button><button class="btn-primary" id="modalOk"></button></div>';
   overlay.appendChild(card);
   document.body.appendChild(overlay);
 
@@ -349,7 +349,7 @@ function showConfirm(title, message, onConfirm, onCancel) {
   overlay.addEventListener('click', function(e) { if (e.target === overlay) close(); });
   card.querySelector('#modalCancel').onclick = function() { close(); if (onCancel) onCancel(); };
   card.querySelector('#modalOk').onclick = function() { close(); if (onConfirm) onConfirm(); };
-  // ESC 关闭
+  // ESC Close
   var onKey = function(e) { if (e.key === 'Escape') { close(); document.removeEventListener('keydown', onKey); } };
   document.addEventListener('keydown', onKey);
 }
@@ -358,7 +358,7 @@ function showDangerConfirm(title, message, onConfirm, onCancel) {
   var overlay = document.createElement('div'); overlay.className = 'modal-overlay';
   var card = document.createElement('div'); card.className = 'modal-card';
   card.innerHTML = '<h3>' + escHtml(title) + '</h3><p>' + escHtml(message) + '</p>' +
-    '<div class="modal-btns"><button class="btn-cancel" id="modalCancel">取消</button><button class="btn-danger" id="modalOk">确定删除</button></div>';
+    '<div class="modal-btns"><button class="btn-cancel" id="modalCancel">Cancel</button><button class="btn-danger" id="modalOk">Delete</button></div>';
   overlay.appendChild(card);
   document.body.appendChild(overlay);
 
@@ -374,7 +374,7 @@ function showAlert(title, message, onOk) {
   var overlay = document.createElement('div'); overlay.className = 'modal-overlay';
   var card = document.createElement('div'); card.className = 'modal-card';
   card.innerHTML = '<h3>' + escHtml(title) + '</h3><p>' + escHtml(message) + '</p>' +
-    '<div class="modal-btns"><button class="btn-primary" id="modalOk">知道了</button></div>';
+    '<div class="modal-btns"><button class="btn-primary" id="modalOk"></button></div>';
   overlay.appendChild(card);
   document.body.appendChild(overlay);
 
@@ -385,9 +385,9 @@ function showAlert(title, message, onOk) {
   document.addEventListener('keydown', onKey);
 }
 
-// ===== 双图标系统：Emoji ↔ Font Awesome =====
+// ===== : Emoji ↔ Font Awesome =====
 
-// 智能滚动：用户不在底部时不强制下拉
+// smart scroll: do not force scroll when the user is away from the bottom
 function _autoScroll(el, threshold) {
   if (!el) return;
   threshold = threshold || 120;

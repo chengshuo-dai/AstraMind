@@ -1,6 +1,6 @@
 ---
 name: pdf
-description: 处理 PDF 文件的一切操作。包括文本提取、合并拆分、旋转页面、添加水印、创建新 PDF、表单填写、加密解密、OCR 识别等。
+description: process PDF Fileoperation.textextract, , page, ,  PDF, Table, , OCR etc..
 license: Proprietary. LICENSE.txt has complete terms
 ---
 

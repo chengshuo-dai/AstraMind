@@ -181,7 +181,7 @@ async def _parse_multipart(request: web.Request) -> tuple[str, list[str], str | 
             media_paths.append(str(dest))
 
     if not text:
-        text = "请分析上传的文件"
+        text = "analysisuploadFile"
 
     return text, media_paths, session_id, model
 

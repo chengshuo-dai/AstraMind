@@ -1,4 +1,4 @@
-"""科吉 FastAPI × nanobot AgentRunner 适配器"""
+"""AstraMind FastAPI × nanobot AgentRunner adapter"""
 
 from __future__ import annotations
 
@@ -40,7 +40,7 @@ def _ensure_usage(
     reasoning_content: str | None = None,
     tool_calls_json: str | None = None,
 ) -> dict[str, int]:
-    """如果 provider 没返回真实 usage，用 estimate_prompt_tokens_chain 精确估算"""
+    """such as provider Return usage,  estimate_prompt_tokens_chain """
     if usage and usage.get("prompt_tokens") and usage.get("completion_tokens"):
         out = dict(usage)
         out["source"] = "api"
@@ -50,7 +50,7 @@ def _ensure_usage(
     try:
         import tiktoken
         enc = tiktoken.get_encoding("cl100k_base")
-        # 计数包含：回复文本 + 思考内容 + 工具调用JSON
+        # CountContains: replytext + Content + Tool callJSON
         text_to_count = (reply or "")
         if reasoning_content:
             text_to_count += "\n" + reasoning_content
@@ -69,7 +69,7 @@ _SYSTEM_PROMPT_CACHE: str | None = None
 
 
 def load_system_prompt() -> str:
-    """从 prompts/system.md 加载系统提示词"""
+    """Load prompts/system.md."""
     global _SYSTEM_PROMPT_CACHE
     if _SYSTEM_PROMPT_CACHE is not None:
         return _SYSTEM_PROMPT_CACHE
@@ -77,7 +77,7 @@ def load_system_prompt() -> str:
     try:
         _SYSTEM_PROMPT_CACHE = prompt_path.read_text(encoding="utf-8").strip()
     except FileNotFoundError:
-        _SYSTEM_PROMPT_CACHE = "你是科吉，智能AI助手。"
+        _SYSTEM_PROMPT_CACHE = "You are AstraMind, an AI assistant."
     return _SYSTEM_PROMPT_CACHE
 
 
@@ -87,7 +87,7 @@ def load_config() -> dict:
 
 
 def _make_provider(config: dict) -> tuple[LLMProvider, str, int]:
-    """从 config.yaml 读取模型配置，作为唯一真实来源"""
+    """From config.yaml Readmodelconfiguration, Source"""
     models_cfg = config.get("models", {})
     default = models_cfg.get("default", "ollama")
     provider_cfg = models_cfg.get(default, {})
@@ -96,14 +96,14 @@ def _make_provider(config: dict) -> tuple[LLMProvider, str, int]:
     api_key = provider_cfg.get("api_key", "")
     model = provider_cfg.get("model", "")
 
-    # 解析环境变量引用 ${VAR_NAME}
+    # ParseEnvironment variablecitation ${VAR_NAME}
     if isinstance(api_key, str) and api_key.startswith("${") and api_key.endswith("}"):
         api_key = os.environ.get(api_key[2:-1], "")
 
     if default in ("deepseek", "openai") and not (api_key or "").strip():
         env_name = "DEEPSEEK_API_KEY" if default == "deepseek" else "OPENAI_API_KEY"
         logger.error(
-            "未配置 {} API Key：请在 .env 设置 {}，或在设置页保存 API Key 后重启",
+            "configuration {} API Key: in .env Settings {}, orinSettingspageSave API Key ",
             default, env_name,
         )
 
@@ -116,10 +116,10 @@ def _make_provider(config: dict) -> tuple[LLMProvider, str, int]:
     return p, model, 65536
 
 
-# ── 工具调用翻译层：当模型未返回tool_calls时，从文本JSON提取 ──
+# ── Tool call: modelReturntool_calls, textJSONextract ──
 
 def _parse_json_calls(text: str) -> list[dict]:
-    """从文本中提取 JSON 工具调用"""
+    """textinextract JSON Tool call"""
     for match in re.finditer(r'\{\s*"name"\s*:\s*"(\w+)"\s*,\s*"arguments"\s*:\s*(\{.*?\}|".*?")\s*\}', text, re.DOTALL):
         try:
             obj = json.loads(match.group(0))
@@ -137,7 +137,7 @@ def _parse_json_calls(text: str) -> list[dict]:
 
 
 class TranslatorProvider(LLMProvider):
-    """Provider 包装：deepseek-r1 不支持原生 tools，剥离 tools 参数，从文本 JSON 解析工具调用"""
+    """Provider : deepseek-r1 support tools,  tools parameter, text JSON ParseTool call"""
 
     def __init__(self, inner: LLMProvider):
         self._inner = inner
@@ -147,25 +147,25 @@ class TranslatorProvider(LLMProvider):
         return self._inner.get_default_model()
 
     async def chat(self, messages=None, tools=None, model=None, **kwargs):
-        # deepseek 云端支持原生 function calling，先正常调
+        # deepseek support function calling, normal
         resp = await self._inner.chat(messages=messages, tools=tools, model=model, **kwargs)
-        # 兜底：如果没有原生 tool_calls，从文本 JSON 解析
+        # : such as tool_calls, text JSON Parse
         if not resp.has_tool_calls and resp.content:
             parsed = list(_parse_json_calls(resp.content))
             if parsed:
                 resp.tool_calls = [ToolCallRequest(id=f"t{i}", name=p["name"], arguments=p["arguments"])
                                    for i, p in enumerate(parsed)]
-                logger.info("Translator: 从文本提取 {} 个调用: {}", len(parsed), [p["name"] for p in parsed])
+                logger.info("Translator: textextract {} call: {}", len(parsed), [p["name"] for p in parsed])
         return resp
 
     async def chat_stream(self, messages=None, tools=None, model=None, **kwargs):
-        """流式输出，deepseek JSON fallback，捕获 reasoning_content"""
+        """Output, deepseek JSON fallback,  reasoning_content"""
         on_delta = kwargs.pop("on_content_delta", None)
         model_id = model or self._inner.get_default_model()
         temperature = kwargs.get("temperature", 0.7)
         max_tokens = kwargs.get("max_tokens", 8192)
 
-        # 补全 reasoning_content（deepseek 要求传回）
+        #  reasoning_content(deepseek )
         for msg in (messages or []):
             if msg.get("role") == "assistant" and "reasoning_content" not in msg:
                 msg["reasoning_content"] = ""
@@ -198,21 +198,21 @@ class TranslatorProvider(LLMProvider):
                 if fr:
                     finish_reason = fr
 
-                # deepseek 思考链：逐 chunk 实时推送并保存
+                # deepseek :  chunk Save
                 rc = getattr(delta, "reasoning_content", None)
                 if rc:
                     reasoning_buf += rc
                     if on_delta:
                         await on_delta(rc)
 
-                # 正式内容
+                # Content
                 text = getattr(delta, "content", None)
                 if text:
                     content_buf += text
                     if on_delta:
                         await on_delta(text)
 
-                # 工具调用：流式累积原始参数字符串，不解析 JSON
+                # Tool call: parametercharacters, Parse JSON
                 tc_delta = getattr(delta, "tool_calls", None)
                 if tc_delta:
                     for tc in tc_delta:
@@ -227,7 +227,7 @@ class TranslatorProvider(LLMProvider):
                             if tc.function.arguments:
                                 self._tc_raw[idx]["raw"] += tc.function.arguments
 
-            # 流式接收完成，解析累积的工具调用参数
+            # completed, ParseTool callparameter
             tc_raw = getattr(self, "_tc_raw", {})
             for idx in sorted(tc_raw.keys()):
                 b = tc_raw[idx]
@@ -250,7 +250,7 @@ class TranslatorProvider(LLMProvider):
             logger.error("Stream error: {}", e)
             return LLMResponse(content=f"Stream error: {e}", finish_reason="error")
 
-        # 兜底：文本JSON解析工具调用
+        # : textJSONParseTool call
         if not tool_calls and content_buf:
             parsed = list(_parse_json_calls(content_buf))
             if parsed:
@@ -271,11 +271,11 @@ class TranslatorProvider(LLMProvider):
 class SSEHook(AgentHook):
     def __init__(self, q: asyncio.Queue):
         super().__init__(); self.q = q
-        self.thinking_content = ""  # 累积所有思考 token
+        self.thinking_content = ""  #  token
     def wants_streaming(self) -> bool: return True
 
     def emit(self, phase: str, **data) -> None:
-        """发送 SSE 事件到前端队列（非阻塞，异常安全）"""
+        """Send SSE firstcolumn(, )"""
         try:
             self.q.put_nowait(json.dumps({"phase": phase, **data}, ensure_ascii=False))
         except Exception:
@@ -291,7 +291,7 @@ class SSEHook(AgentHook):
 
     async def before_execute_tools(self, ctx: AgentHookContext) -> None:
         tools = [tc.name for tc in ctx.tool_calls]
-        # 尝试从参数中提取实际工具名（__tool__ 的分发目标）
+        # tryparameterinextractActualTool name(__tool__ Target)
         actual_names = []
         for tc in ctx.tool_calls:
             args = tc.arguments or {}
@@ -301,11 +301,11 @@ class SSEHook(AgentHook):
         for t in actual_names:
             counts[t] = counts.get(t, 0) + 1
         summary = ", ".join(f"{t}×{c}" if c > 1 else t for t, c in counts.items())
-        msg = f"\n🔧 调用工具: {summary}\n"
+        msg = f"\n🔧 Calling tool: {summary}\n"
         await self.q.put(json.dumps({"phase": "think_token", "token": msg}, ensure_ascii=False))
 
     async def after_iteration(self, ctx: AgentHookContext) -> None:
-        # 显示工具结果
+        # displayToolsResult
         actual_names = []
         for tc in ctx.tool_calls:
             args = tc.arguments or {}
@@ -323,7 +323,7 @@ class SSEHook(AgentHook):
 
 
 class RolePermissionHook(AgentHook):
-    """按登录角色拦截写入类工具（只读账号仅查询/读文件）。"""
+    """Sign inroleWritecategoryTools(Read-onlyQuery/File)."""
 
     @staticmethod
     def _tool_name(tc) -> str:
@@ -349,26 +349,26 @@ class RolePermissionHook(AgentHook):
         if blocked:
             ctx.tool_calls = kept
             msg = (
-                f"账号「{user.display_name or user.username}」为只读权限，"
-                f"已阻止写入类工具: {', '.join(blocked)}。"
-                "请改用读取、检索、分析类能力，或请管理员处理文件变更。"
+                f"'{user.display_name or user.username}'Read-onlypermission, "
+                f"WritecategoryTools: {', '.join(blocked)}."
+                "Read, , analysiscategory, orAdministratorprocessFile."
             )
             pos = 1 if (ctx.messages and ctx.messages[0].get("role") == "system") else 0
-            ctx.messages.insert(pos, {"role": "system", "content": f"[权限限制]\n\n{msg}"})
+            ctx.messages.insert(pos, {"role": "system", "content": f"[permission]\n\n{msg}"})
 
 
 class ComplianceHook(AgentHook):
-    """自动执行自检和验证提醒 — 在复杂工具执行前注入健康报告。
+    """auto executeandverification — inToolsExecutefirst.
 
-    修复要点（2026-05）:
-    - _selfcheck_done 改为自检通过后才锁定（A1）
-    - 通过 SSE 事件向用户展示自检进度（A2）
-    - 每 N 轮复检 + 工具出错触发的复检（A3）
-    - 扩展复杂工具检测前缀覆盖度（A4）
+    (2026-05):
+    - _selfcheck_done allow(A1)
+    - allow SSE User(A2)
+    -  N  + ToolsError(A3)
+    - Toolscheckprefix(A4)
     """
 
     COMPLEX_TOOLS = frozenset({"run_code", "db_execute_query", "create_document", "create_table"})
-    # 只读/查询类工具不触发自检，避免阻断 list_allowed_directories 等
+    # Read-only/QuerycategoryTools,  list_allowed_directories etc.
     SAFE_TOOLS = frozenset({
         "list_allowed_directories",
         "browse_files",
@@ -389,17 +389,17 @@ class ComplianceHook(AgentHook):
         "mcp_filesystem_edit_file",
         "mcp_filesystem_move_file",
     })
-    # A4: 数据分析/办公类 MCP 触发自检；filesystem 已由全局沙箱约束，不再拦截建目录等
+    # A4: Data analysis/category MCP ; filesystem global sandbox, etc.
     COMPLEX_PREFIXES = frozenset({
         "mcp_quack_", "mcp_engineer-your-data_",
         "mcp_excel_", "mcp_doc-tools_",
         "mcp_charts_", "mcp_memdb_", "mcp_image-gen_",
     })
     REPORT_TOOLS = frozenset({"create_document", "create_table", "create_presentation"})
-    # A3: 每 N 轮复杂工具触发一次复检（值越小复检越频繁）
+    # A3:  N Tools()
     RECHECK_INTERVAL = 3
 
-    # 验证工具名（允许通过的验证相关工具）
+    # verificationTool name(allowverificationTools)
     VERIFY_TOOLS = frozenset({"verify_output", "selfcheck_run", "__tool__"})
 
     def __init__(self, tool_registry: ToolRegistry, project_root: Path, config: dict,
@@ -407,10 +407,10 @@ class ComplianceHook(AgentHook):
         super().__init__()
         self._runner = SelfCheckRunner(tool_registry, project_root, config)
         self._selfcheck_done = False
-        self._selfcheck_round_count = 0  # A3: 自检后复杂工具调用计数
+        self._selfcheck_round_count = 0  # A3: Tool callCount
         self._verification_reminded = False
-        self._verification_pending = False  # 强制验证：等待验证通过
-        self._sse = sse_hook  # A2: SSE 事件发射器
+        self._verification_pending = False  # strict validation: etc.Validation passed
+        self._sse = sse_hook  # A2: SSE 
 
     @staticmethod
     def _resolve_names(tool_calls: list) -> list[str]:
@@ -450,60 +450,60 @@ class ComplianceHook(AgentHook):
                     return False
         return True
 
-    # A3: 判断是否需要复检
+    # A3: yesno
     def _should_recheck(self) -> bool:
-        """自检通过后，每 RECHECK_INTERVAL 轮复杂工具调用复检一次。"""
+        """allow,  RECHECK_INTERVAL Tool call."""
         if not self._selfcheck_done:
             return False
         self._selfcheck_round_count += 1
         return self._selfcheck_round_count >= self.RECHECK_INTERVAL
 
     async def after_iteration(self, ctx: AgentHookContext) -> None:
-        """A3: 检测工具执行错误，提前触发复检。"""
+        """A3: checkToolsExecuteError, first."""
         if not ctx.tool_results:
             return
         for r in ctx.tool_results:
             s = str(r or "")[:20]
-            if any(kw in s for kw in ("错误", "Error", "失败", "timeout", "拒绝")):
-                # 工具出错了 → 下次 before_execute_tools 会触发复检
+            if any(kw in s for kw in ("Error", "Error", "failed", "timeout", "deny")):
+                # ToolsError → the next before_execute_tools hook will trigger recheck
                 self._selfcheck_round_count = self.RECHECK_INTERVAL
                 break
 
     async def before_finalize(self, ctx: AgentHookContext) -> None:
-        """拦截模型直接输出答案：如果验证待定，重定向到工具执行。"""
+        """modelOutput: such asverification, ToolsExecute."""
         if self._verification_pending:
-            # 注入一个 verify_output 调用到 tool_calls，迫使模型执行验证
-            inject_msg = ("【强制验证】你当前有未完成的 verify_output 验证。\n"
-                          "请先调用 verify_output 验证输出文件再回答。")
+            #  verify_output call tool_calls, modelExecuteverification
+            inject_msg = ("[strict validation]firstcompleted verify_output verification.\n"
+                          "call verify_output verificationOutputFileanswer.")
             self._inject(ctx.messages, "FORCED VERIFICATION", inject_msg)
-            # 清空原始内容，让模型继续迭代
+            # emptyContent, model
             ctx.final_content = None
             ctx.stop_reason = None
             ctx.streamed_content = False
             if self._sse:
                 self._sse.emit("selfcheck_result", passed=False,
-                               summary="强制验证: 必须先验证才能输出答案")
+                               summary="strict validation: verificationOutput")
 
     async def after_iteration(self, ctx: AgentHookContext) -> None:
-        """A3: 检测工具执行错误，提前触发复检。"""
+        """A3: checkToolsExecuteError, first."""
         if not ctx.tool_results:
             return
         for r in ctx.tool_results:
             s = str(r or "")[:20]
-            if any(kw in s for kw in ("错误", "Error", "失败", "timeout", "拒绝")):
-                # 工具出错了 → 下次 before_execute_tools 会触发复检
+            if any(kw in s for kw in ("Error", "Error", "failed", "timeout", "deny")):
+                # ToolsError → the next before_execute_tools hook will trigger recheck
                 self._selfcheck_round_count = self.RECHECK_INTERVAL
                 break
 
-        # 连续工具失败计数，触发快速复检
+        # ToolsfailedCount, 
         has_failure = False
         if ctx.tool_results:
             fails = sum(1 for r in ctx.tool_results if any(kw in str(r or "")[:20]
-                        for kw in ("错误", "Error", "失败", "timeout", "拒绝", "McpError", "FAIL")))
-            if fails >= 2:  # 同一轮有>=2个工具失败 → 立刻触发复检
+                        for kw in ("Error", "Error", "failed", "timeout", "deny", "McpError", "FAIL")))
+            if fails >= 2:  # >=2Toolsfailed → 
                 self._selfcheck_round_count = self.RECHECK_INTERVAL
 
-        # 检测 verify_output 的结果，清除强制验证状态
+        # check verify_output Result, strict validationStatus
         if self._verification_pending:
             for r in ctx.tool_results:
                 rs = str(r or "")[:10]
@@ -511,18 +511,18 @@ class ComplianceHook(AgentHook):
                     self._verification_pending = False
                     if self._sse:
                         self._sse.emit("selfcheck_result", passed=True,
-                                       summary="验证通过")
+                                       summary="Validation passed")
                 elif rs.startswith("FAIL"):
-                    # 验证失败，保持 pending，下一轮继续要求验证
+                    # verificationfailed,  pending, verification
                     if self._sse:
                         self._sse.emit("selfcheck_result", passed=False,
-                                       summary="验证失败，请修复后重试")
+                                       summary="verificationfailed, ")
 
     async def before_execute_tools(self, ctx: AgentHookContext) -> None:
         names = self._resolve_names(ctx.tool_calls)
         is_complex = self._has_complex(names)
 
-        # A3: 检测是否需要复检（自检 done 后的周期性检查）
+        # A3: checkyesno( done check)
         if self._selfcheck_done and is_complex:
             if self._should_recheck():
                 self._selfcheck_done = False
@@ -531,24 +531,24 @@ class ComplianceHook(AgentHook):
         need_selfcheck = is_complex and not self._selfcheck_done
         need_verify = self._has_report(names)
         if not need_selfcheck and not need_verify:
-            # 强制验证：当验证待定时，只允许验证工具通过
+            # strict validation: verification, verificationToolsallow
             if self._verification_pending:
                 if not any(n in self.VERIFY_TOOLS or n.startswith("verify_") for n in names):
                     ctx.tool_calls.clear()
-                    self._inject(ctx.messages, "⚠️ 强制验证",
-                                 "你必须先调用 verify_output 验证刚才生成的报告。\n"
-                                 "验证通过后才能进行下一步。")
+                    self._inject(ctx.messages, "⚠️ strict validation",
+                                 "call verify_output verificationgenerate.\n"
+                                 "Validation passedrun.")
                     if self._sse:
                         self._sse.emit("selfcheck_result", passed=False,
-                                       summary="强制验证: 请先调用 verify_output")
+                                       summary="strict validation: call verify_output")
             return
 
-        # A2: 自检开始 — 发送 SSE 事件
+        # A2:  — Send SSE 
         if need_selfcheck and self._sse:
             self._sse.emit("selfcheck_start")
 
         if need_selfcheck:
-            # A1: 将 _selfcheck_done = True 移到成功之后
+            # A1:  _selfcheck_done = True Success
             try:
                 loop = asyncio.get_event_loop()
                 report = await loop.run_in_executor(None, self._runner.run)
@@ -558,39 +558,39 @@ class ComplianceHook(AgentHook):
                     label, content = "SELF-CHECK PASSED", report.format_text()
                     if self._sse:
                         self._sse.emit("selfcheck_result", passed=True,
-                                       summary=f"通过 {report.passed_count}/{len(report.results)} 项")
+                                       summary=f"allow {report.passed_count}/{len(report.results)} items")
                 else:
                     failed = [r.label for r in report.results if not r.passed]
                     if self._only_safe_tools(names):
                         label = "SELF-CHECK WARNING"
                         content = (
                             report.format_text()
-                            + f"\n\n未通过: {', '.join(failed)}。"
-                            "当前为文件/目录类操作，已放行执行（不依赖可选 MCP）。"
+                            + f"\n\nallow: {', '.join(failed)}."
+                            "firstFile/categoryoperation, rowExecute( MCP)."
                         )
                         self._selfcheck_done = True
                         if self._sse:
                             self._sse.emit(
                                 "selfcheck_result",
                                 passed=True,
-                                summary=f"警告放行 {report.passed_count}/{len(report.results)}",
+                                summary=f"Warningrow {report.passed_count}/{len(report.results)}",
                             )
                     else:
                         ctx.tool_calls.clear()
-                        label = "SELF-CHECK FAILED — 工具已阻止"
+                        label = "SELF-CHECK FAILED — Tools"
                         content = (report.format_text() +
-                                   f"\n\n以下检查项未通过: {', '.join(failed)}。"
-                                   "工具执行已被自动阻止。请先向用户报告异常，等待指示。")
+                                   f"\n\ncheckitemsallow: {', '.join(failed)}."
+                                   "ToolsExecute.User, etc..")
                         if self._sse:
                             self._sse.emit(
                                 "selfcheck_result",
                                 passed=False,
-                                summary=f"失败 {report.failed_count}/{len(report.results)} 项",
+                                summary=f"failed {report.failed_count}/{len(report.results)} items",
                             )
             except Exception as e:
-                # A1: 异常时保持 _selfcheck_done = False，允许后续重试
+                # A1:  _selfcheck_done = False, 
                 self._selfcheck_done = False
-                msg = f"自检执行异常: {e}"
+                msg = f"Execute: {e}"
                 self._inject(ctx.messages, "SELF-CHECK ERROR", msg)
                 if self._sse:
                     self._sse.emit("selfcheck_result", passed=False, summary=msg)
@@ -600,12 +600,12 @@ class ComplianceHook(AgentHook):
 
         if need_verify:
             self._verification_reminded = True
-            self._verification_pending = True  # 启动强制验证
-            self._inject(ctx.messages, "⚠️ 强制验证",
-                         "你刚刚创建或修改了数据交付物，现在必须调用 verify_output 进行独立验证。\n"
-                         "验证内容：文件是否存在、行数、关键字段空值、合计一致性。\n"
-                         "verify_output 返回 PASS 才能继续。\n"
-                         "在验证完成前，其他工具调用将被阻止。")
+            self._verification_pending = True  # startstrict validation
+            self._inject(ctx.messages, "⚠️ strict validation",
+                         "ordata, inmust call verify_output runverification.\n"
+                         "verificationContent: Fileyesnoin, row count, keyFieldsEmpty value, Totalmatched.\n"
+                         "verify_output Return PASS .\n"
+                         "inverificationcompletedfirst, OtherTool call.")
 
     @staticmethod
     def _inject(messages: list, label: str, content: str) -> None:
@@ -613,10 +613,10 @@ class ComplianceHook(AgentHook):
         messages.insert(pos, {"role": "system", "content": f"[{label}]\n\n{content}"})
 
 
-# ── 懒加载工具发现 ──
+# ── Tools ──
 
 class _LazyTool(Tool):
-    """单个元工具：LLM 通过它调用所有工具，大幅节省定义 token"""
+    """Tools: LLM allowcallTools,  token"""
 
     def __init__(self, full_registry: ToolRegistry):
         self._registry = full_registry
@@ -629,7 +629,7 @@ class _LazyTool(Tool):
 
     @property
     def description(self) -> str:
-        return "万能工具执行器。通过 tool 选工具、arguments 传参（JSON字符串）。\n可直接调用的工具（无需 __tool__）:\n- 自检: selfcheck_run(系统全面自检，复杂任务前必须执行)\n- 文档/表格: create_document(创建Word), create_table(创建Excel), read_document(读取)\n- 知识库/分析: query_knowledge(检索), analyze_data(分析), web_search(搜索)\n- 数据库: db_connect(连接), db_execute_query(查询)\n\n通过 __tool__ 调用的常用工具:\n办公: create_presentation(创建PPT)\n文件: delete_file(删除文件), organize_files(整理文件), browse_archive(浏览压缩包)\n数据处理: format_data(格式化), clean_data(清洗), convert_data(转换)\nDuckDB数据分析(全部15个):\n  - 加载数据: mcp_quack_load_csv(加载单个CSV), mcp_quack_load_multiple_csvs(加载多个CSV), mcp_quack_load_excel(加载Excel), mcp_quack_load_multiple_excels(加载多个Excel)\n  - 探查: mcp_quack_list_tables(列出表), mcp_quack_describe_table(查看表结构), mcp_quack_analyze_csv(列统计), mcp_quack_discover_csv_files(搜索CSV文件), mcp_quack_discover_excel_files(搜索Excel文件)\n  - 查询: mcp_quack_query_csv(SQL查询,支持JOIN/GROUP BY/WHERE)\n  - 智能分析: mcp_quack_detect_anomalies(异常检测:重复/空值/离群值), mcp_quack_optimize_expenses(费用优化报告)\n  - 导出: mcp_quack_export_csv(表→CSV文件), mcp_quack_export_json(SQL→JSON文件)\n  - 数据库: mcp_quack_attach_database(挂载DuckDB文件,跨库查询)\n数据质量: mcp_engineer-your-data_validate_schema(验证表结构), mcp_engineer-your-data_check_nulls(空值检测), mcp_engineer-your-data_data_quality_report(数据质量报告), mcp_engineer-your-data_detect_duplicates(重复检测)\n数据清洗/转换: mcp_engineer-your-data_clean_data(清洗), mcp_engineer-your-data_filter_data(过滤), mcp_engineer-your-data_aggregate_data(聚合), mcp_engineer-your-data_join_data(关联), mcp_engineer-your-data_pivot_data(透视), mcp_engineer-your-data_analyze_data_schema(模式分析)\n图表: mcp_engineer-your-data_create_chart(生成图表), mcp_engineer-your-data_data_summary(数据摘要), mcp_engineer-your-data_export_visualization(导出可视化)\nOCR: ocr_image(图片OCR), ocr_pdf(PDF OCR)\n邮件: parse_email(解析邮件), batch_parse_emails(批量解析)\n知识库: index_knowledge(索引), knowledge_stats(统计)\n其他: run_code(执行代码), get_time(时间), calculator(计算器)"
+        return "ToolsExecute.allow tool Tools, arguments (JSONcharacters).\ncallTools( __tool__):\n- : selfcheck_run(page, firstExecute)\n- Document/Table: create_document(Word), create_table(Excel), read_document(Read)\n- Knowledge Base/analysis: query_knowledge(), analyze_data(analysis), web_search()\n- Database: db_connect(connection), db_execute_query(Query)\n\nallow __tool__ callTools:\n: create_presentation(create presentation)\nFile: delete_file(Delete file), organize_files(File), browse_archive(browseArchive)\nData processing: format_data(Format), clean_data(), convert_data()\nDuckDBData analysis(all15):\n  - data: mcp_quack_load_csv(CSV), mcp_quack_load_multiple_csvs(CSV), mcp_quack_load_excel(Excel), mcp_quack_load_multiple_excels(Excel)\n  - : mcp_quack_list_tables(columnTable), mcp_quack_describe_table(Table), mcp_quack_analyze_csv(columnStats), mcp_quack_discover_csv_files(CSVFile), mcp_quack_discover_excel_files(ExcelFile)\n  - Query: mcp_quack_query_csv(SQLQuery,supportJOIN/GROUP BY/WHERE)\n  - analysis: mcp_quack_detect_anomalies(Anomaly detection:/Empty value/), mcp_quack_optimize_expenses()\n  - : mcp_quack_export_csv(Table→CSVFile), mcp_quack_export_json(SQL→JSONFile)\n  - Database: mcp_quack_attach_database(DuckDBFile,Query)\ndata: mcp_engineer-your-data_validate_schema(verificationTable), mcp_engineer-your-data_check_nulls(Empty valuecheck), mcp_engineer-your-data_data_quality_report(data), mcp_engineer-your-data_detect_duplicates(check)\nData cleaning/: mcp_engineer-your-data_clean_data(), mcp_engineer-your-data_filter_data(), mcp_engineer-your-data_aggregate_data(), mcp_engineer-your-data_join_data(), mcp_engineer-your-data_pivot_data(), mcp_engineer-your-data_analyze_data_schema(Modeanalysis)\nChart: mcp_engineer-your-data_create_chart(generate chart), mcp_engineer-your-data_data_summary(dataSummary), mcp_engineer-your-data_export_visualization()\nOCR: ocr_image(ImageOCR), ocr_pdf(PDF OCR)\nEmail: parse_email(Parse email), batch_parse_emails(Parse)\nKnowledge Base: index_knowledge(), knowledge_stats(Stats)\nOther: run_code(Executecode), get_time(time), calculator()"
 
     @property
     def parameters(self) -> dict[str, Any]:
@@ -639,11 +639,11 @@ class _LazyTool(Tool):
                 "tool": {
                     "type": "string",
                     "enum": self._all_names,
-                    "description": "要执行的工具名，从上方列表中选择",
+                    "description": "ExecuteTool name, abovelistin",
                 },
                 "arguments": {
                     "type": "string",
-                    "description": "该工具的参数，必须是 JSON 字符串格式。例如 {\"path\": \"D:\\\\data\\\\file.csv\"}。不要传对象，必须传字符串。",
+                    "description": "Toolsparameter, yes JSON charactersFormat.for example {\"path\": \"D:\\\\data\\\\file.csv\"}., characters.",
                 },
             },
             "required": ["tool", "arguments"],
@@ -660,29 +660,29 @@ class _LazyTool(Tool):
         if not isinstance(args, dict):
             args = {}
         if not actual:
-            return "错误：请指定 tool 参数"
+            return "Error:  tool parameter"
         from core.security.permissions import resolve_current_user, tool_allowed_for_user
 
         user = resolve_current_user()
         if user and not tool_allowed_for_user(actual, user):
             return (
-                f"错误：当前账号（{user.role}）无权使用写入类工具「{actual}」。"
-                "只读账号仅可查询与读取；成员可读写共享目录与个人目录；管理员无此限制。"
+                f"Error: first({user.role})UseWritecategoryTools'{actual}'."
+                "Read-onlyQueryRead; Membertotal; Administrator."
             )
         t = self._registry.get(actual)
         if not t:
-            return f"错误：工具 '{actual}' 不存在"
+            return f"Error: tool '{actual}' does not exist"
         logger.info("Lazy exec: {} args={}", actual, str(args)[:200])
         try:
             result = await self._registry.execute(actual, args)
             return str(result)[:4000]
         except Exception as e:
-            return f"错误: {type(e).__name__}: {str(e)[:200]}"
+            return f"Error: {type(e).__name__}: {str(e)[:200]}"
 
 
 # ── Adapter ──
 
-class KejiAdapter:
+class AstraMindAdapter:
     def __init__(self):
         self.config = load_config()
         self.project_root = _PROJECT_ROOT
@@ -690,9 +690,9 @@ class KejiAdapter:
         self.provider = TranslatorProvider(raw_provider)
         self.session_manager = SessionManager(self.project_root)
 
-        # 全量工具注册表（用于执行）
+        # full toolsTable(Execute)
         self.tools = self._build_tools()
-        # 懒加载工具注册表（用于 LLM 对话，只有少量工具）
+        # ToolsTable( LLM Chat, Tools)
         self.lazy_tools = self._build_lazy_tools()
 
         self.max_iterations = self.config.get("agent", {}).get("max_tool_rounds", 15)
@@ -703,51 +703,51 @@ class KejiAdapter:
             self._mcp_task = asyncio.create_task(self._connect_mcp_servers())
         except Exception:
             pass
-        logger.info("KejiAdapter ready: {} tools total, {} native + __tool__ dispatcher",
+        logger.info("AstraMindAdapter ready: {} tools total, {} native + __tool__ dispatcher",
                     len(self.tools._tools), len(self.lazy_tools._tools) - 1)
 
-        # 技能系统：按 session_id 记录已激活的技能名列表
+        # Skills:  session_id Skillsnamelist
         self._active_skills: dict[str, list[str]] = {}
-        # 记录已向模型通知过的技能状态（避免重复通知）
+        # modelnotificationSkillsStatus(notification)
         self._skill_notified: dict[str, set[str]] = {}
-        # 默认技能（新会话自动激活）
+        # Skills(session)
         self._default_skills: list[str] = self.config.get("agent", {}).get("default_skills", [])
 
-        # ── 飞书桥接实例（可空） ──
+        # ── Feishubridge(empty) ──
         self._feishu_bridge: Any = None
 
-        # ── 取消事件：session_id → asyncio.Event ──
+        # ── Cancel: session_id → asyncio.Event ──
         self._cancel_events: dict[str, asyncio.Event] = {}
 
-    # ── 飞书渠道集成 ──
+    # ── Feishu ──
 
     async def start_feishu_bridge(self) -> None:
-        """启动飞书桥接层（如果 config.yaml 中 channels.feishu.enabled = true）"""
+        """startFeishubridge(such as config.yaml in channels.feishu.enabled = true)"""
         try:
             from nanobot.feishu_bridge import FeishuBridge
             bridge = FeishuBridge(self)
             await bridge.start()
             self._feishu_bridge = bridge
         except ImportError:
-            logger.warning("FeishuBridge 不可用（缺少依赖或文件）")
+            logger.warning("FeishuBridge available(orFile)")
         except Exception as e:
-            logger.error("启动飞书桥接层失败: {}", e)
+            logger.error("startFeishubridgefailed: {}", e)
 
     async def stop_feishu_bridge(self) -> None:
-        """停止飞书桥接层"""
+        """StopFeishubridge"""
         if self._feishu_bridge:
             await self._feishu_bridge.stop()
             self._feishu_bridge = None
 
     def _ensure_default_skills(self, sid: str):
-        """新会话若尚无技能记录，自动激活默认技能"""
+        """sessionSkills, Skills"""
         if sid and sid not in self._active_skills:
             self._active_skills[sid] = list(self._default_skills)
 
     def _make_cost_callback(self, session_key: str):
-        """创建一个成本回调闭包，将工具调用统计写入数据库。
+        """, Tool call statsWriteDatabase.
 
-        返回一个 async callable，兼容 runner.py 的 cost_callback 接口。
+        Return async callable,  runner.py  cost_callback API.
         """
         model = self.model
         async def _cb(tool_name="", status="", duration_ms=0,
@@ -777,26 +777,26 @@ class KejiAdapter:
         return _cb
 
     def _build_lazy_tools(self) -> ToolRegistry:
-        """构建混合注册表：高频工具直接暴露 + __tool__ 兜底"""
-        # 直接暴露的高频工具（原生 function calling，参数结构化，减少 JSON 嵌套错误）
+        """Table: highTools + __tool__ """
+        # highTools( function calling, parameter,  JSON Error)
         DIRECT_TOOLS = [
-            "selfcheck_run",     # 系统自检（复杂任务前必须执行）
-            "verify_output",     # 输出验证
-            "create_document",   # 参数最多、最常用
-            "create_table",      # 办公常用
-            "read_document",     # 高频读取
-            "query_knowledge",   # 核心 RAG 功能
-            "analyze_data",      # 数据分析常用
-            "db_connect",        # 数据库连接
-            "db_execute_query",  # 数据库查询
+            "selfcheck_run",     # (firstExecute)
+            "verify_output",     # Outputverification
+            "create_document",   # parameter, 
+            "create_table",      # 
+            "read_document",     # highRead
+            "query_knowledge",   #  RAG 
+            "analyze_data",      # Data analysis
+            "db_connect",        # Databaseconnection
+            "db_execute_query",  # DatabaseQuery
         ]
         t = ToolRegistry()
-        # 直接工具：原生 function calling
+        # Tools:  function calling
         for name in DIRECT_TOOLS:
             tool = self.tools.get(name)
             if tool:
                 t.register(tool)
-        # web_search 直接暴露（查询类常用），复用 _build_tools 中已配好 provider 的实例
+        # web_search (Querycategory),  _build_tools in provider 
         ws_tool = self.tools.get("web_search")
         if ws_tool:
             t.register(ws_tool)
@@ -809,7 +809,7 @@ class KejiAdapter:
                 t.register(WebSearchTool(config=WebSearchConfig(provider="tavily", api_key=ws_api_key)))
             else:
                 t.register(WebSearchTool())
-        # __tool__ 万能分发器：其余所有文件/文档/数据处理等操作
+        # __tool__ : File/Document/Data processingetc.operation
         t.register(_LazyTool(self.tools))
         logger.info("Lazy tools: {} direct + __tool__ dispatcher", len(DIRECT_TOOLS) + 1)
         return t
@@ -818,7 +818,7 @@ class KejiAdapter:
         return f"mcp_{server_name}_"
 
     async def _close_mcp_server(self, server_name: str) -> None:
-        """仅关闭并注销某一 MCP 服务的工具。"""
+        """Close MCP serviceTools."""
         stack = self._mcp_stacks.pop(server_name, None)
         if stack is not None:
             try:
@@ -828,7 +828,7 @@ class KejiAdapter:
         prefix = self._mcp_tool_prefix(server_name)
         n = self.tools.unregister_prefix(prefix)
         if n:
-            logger.info("MCP {}: 已注销 {} 个工具", server_name, n)
+            logger.info("MCP {}:  {} Tools", server_name, n)
         self._refresh_lazy_tool_names()
 
     def _refresh_lazy_tool_names(self) -> None:
@@ -874,7 +874,7 @@ class KejiAdapter:
         )
 
     async def reload_filesystem_mcp(self) -> list[str]:
-        """仅重连 filesystem MCP（改目录时够用，避免重连全部 npx 服务）。"""
+        """ filesystem MCP(, all npx service)."""
         from core.mcp_paths import apply_filesystem_args_to_mcp_servers, dirs_for_display
 
         await self._close_mcp_server("filesystem")
@@ -900,11 +900,11 @@ class KejiAdapter:
         stacks = await connect_mcp_servers({"filesystem": server}, self.tools)
         self._mcp_stacks.update(stacks)
         self._refresh_lazy_tool_names()
-        logger.info("MCP filesystem: 已单独重连")
+        logger.info("MCP filesystem: ")
         return dirs_for_display(self.config, self.project_root)
 
     async def reload_mcp_servers(self, *, full: bool = False) -> list[str]:
-        """重连 MCP。默认仅 filesystem；full=True 时重连全部（较慢）。"""
+        """ MCP. filesystem; full=True all()."""
         if not full:
             return await self.reload_filesystem_mcp()
         await self.close_mcp()
@@ -913,7 +913,7 @@ class KejiAdapter:
         return dirs_for_display(self.config, self.project_root)
 
     async def _prepare_session_for_chat(self, session_id: str) -> str | None:
-        """自动压缩过长会话；返回可展示给用户的提示。"""
+        """auto compactsession; ReturnUserPrompt."""
         if not session_id:
             return None
         from core.context_compact import maybe_auto_compact_before_chat
@@ -922,7 +922,7 @@ class KejiAdapter:
         )
 
     async def _connect_mcp_servers(self):
-        """连接配置的 MCP 服务器并注册其工具"""
+        """connectionconfiguration MCP serviceTools"""
         from core.mcp_paths import apply_filesystem_args_to_mcp_servers
         mcp_servers = apply_filesystem_args_to_mcp_servers(
             self.config.get("mcp_servers", {}),
@@ -931,7 +931,7 @@ class KejiAdapter:
         )
         if not mcp_servers:
             return
-        # 检查 mcp 包是否安装
+        # check mcp yesno
         try:
             import mcp  # noqa
         except ImportError:
@@ -946,15 +946,15 @@ class KejiAdapter:
             if servers:
                 self._mcp_stacks = await connect_mcp_servers(servers, self.tools)
                 self._refresh_lazy_tool_names()
-                # quack/excel 工具通过 __tool__ 的枚举调用，不单独注册为独立 function，
-                # 减少 LLM 收到的函数定义数量，避免模型过载。
+                # quack/excel Toolsallow __tool__ call,  function, 
+                #  LLM countcount, model.
                 for name in servers:
                     logger.info("MCP connected: {}", name)
         except Exception as e:
             logger.error("MCP connection error: {}", e)
 
     async def close_mcp(self):
-        """关闭所有 MCP 连接"""
+        """Close MCP connection"""
         for name, stack in self._mcp_stacks.items():
             try:
                 await stack.aclose()
@@ -963,16 +963,16 @@ class KejiAdapter:
         self._mcp_stacks.clear()
 
     def get_mcp_servers_config(self) -> list[dict]:
-        """获取当前配置的 MCP 服务器列表"""
+        """firstconfiguration MCP servicelist"""
         return [
             {"name": k, **v}
             for k, v in self.config.get("mcp_servers", {}).items()
         ]
 
     def cancel_chat(self, session_id: str) -> bool:
-        """取消指定会话的正在执行的 Agent 循环。
+        """CancelsessioninExecute Agent .
 
-        返回 True 表示找到了对应的取消事件并触发。
+        Return True TableCancel.
         """
         ev = self._cancel_events.get(session_id)
         if ev is not None:
@@ -995,7 +995,7 @@ class KejiAdapter:
             timeout=60,
             allowed_roots=root_strs,
         ))
-        # 从 config.yaml 读取搜索配置
+        # From config.yaml Readconfiguration
         ws_cfg = self.config.get("web_search", {})
         ws_provider = ws_cfg.get("provider", "duckduckgo")
         ws_api_key = ws_cfg.get("api_key", "") or os.environ.get("TAVILY_API_KEY", "")
@@ -1029,14 +1029,14 @@ class KejiAdapter:
             project_root=self.project_root,
             config=self.config,
         ))
-        from nanobot.adapter_tools import register_keji_tools
-        register_keji_tools(t, self.project_root)
+        from nanobot.adapter_tools import register_astramind_tools
+        register_astramind_tools(t, self.project_root)
         return t
 
     def _build_msgs(self, query: str, sid: str = "", files: list[str] | None = None):
         content = query
         if files:
-            content += "\n\n上传文件:\n" + "\n".join(f"- {f}" for f in files)
+            content += "\n\nUpload File:\n" + "\n".join(f"- {f}" for f in files)
         history = []
         try:
             from core.context_compact import get_context_settings, prune_history_messages
@@ -1047,17 +1047,17 @@ class KejiAdapter:
         except Exception:
             pass
         import datetime
-        today = datetime.date.today().strftime("%Y年%m月%d日")
-        sys_prompt = load_system_prompt() + f"\n\n## 当前日期\n今天是 {today}。搜索新闻时务必使用今天的日期作为搜索关键词。"
+        today = datetime.date.today().strftime("%Yyear%mmonth%d")
+        sys_prompt = load_system_prompt() + f"\n\n## firstDate\nyes {today}.UseDatesearch keyword."
         roots = self._filesystem_allowed_roots()
         if roots:
             dirs_text = "\n".join(f"- {p}" for p in roots)
             sys_prompt += (
-                "\n\n## 文件访问范围（全局沙箱）\n"
-                "仅可读写下列目录及其子目录；访问其他路径会被拒绝。\n"
+                "\n\n## File access scope(global sandbox)\n"
+                "column; accessOtherPathdeny.\n"
                 f"{dirs_text}\n"
-                "查询完整列表可调用工具 `list_allowed_directories`（优先于 MCP 同名工具）。"
-                "列目录请使用绝对路径或 `knowledge`/`data` 等相对路径，勿对 `glob` 使用 `.`（表示项目根，可能越界）。"
+                "QuerylistCalling tool `list_allowed_directories`(prefer MCP nameTools)."
+                "columnUsePathor `knowledge`/`data` etc.Path,  `glob` Use `.`(Tableitems, )."
             )
         try:
             from core.security.permissions import resolve_current_user, role_permission_hint
@@ -1065,15 +1065,15 @@ class KejiAdapter:
             _u = resolve_current_user()
             _rh = role_permission_hint(_u)
             if _rh:
-                sys_prompt += f"\n\n## 当前账号权限\n{_rh}\n"
+                sys_prompt += f"\n\n## firstpermission\n{_rh}\n"
         except Exception:
             pass
         msgs = [{"role": "system", "content": sys_prompt}]
 
-        # 新会话自动填充默认技能
+        # sessionSkills
         self._ensure_default_skills(sid)
 
-        # 检测技能状态变更，通知模型
+        # checkSkillsStatus, notificationmodel
         skill_names = self._active_skills.get(sid, [])
         skill_set = set(skill_names)
         prev_notified = self._skill_notified.get(sid, set())
@@ -1082,18 +1082,18 @@ class KejiAdapter:
             deactivated = prev_notified - skill_set
             note_parts = []
             if activated:
-                note_parts.append(f"用户已激活技能：「{'」、「'.join(activated)}」")
+                note_parts.append(f"UserSkills: '{'', ''.join(activated)}'")
             if deactivated:
-                note_parts.append(f"用户已卸载技能：「{'」、「'.join(deactivated)}」")
+                note_parts.append(f"UserUninstallSkills: '{'', ''.join(deactivated)}'")
             if note_parts:
-                logger.info("[技能通知] session={} 变更: {}", sid, "; ".join(note_parts))
+                logger.info("[Skillsnotification] session={} : {}", sid, "; ".join(note_parts))
                 msgs.append({
                     "role": "system",
-                    "content": "；".join(note_parts) + "。用户可能会在后续对话中要求使用这些技能。"
+                    "content": "; ".join(note_parts) + ".UserinChatinUseSkills."
                 })
             self._skill_notified[sid] = set(skill_set)
 
-        # 注入当前会话激活的技能指令
+        # firstsessionSkills
         if skill_names:
             registry = get_registry()
             for name in skill_names:
@@ -1101,7 +1101,7 @@ class KejiAdapter:
                 if skill and skill.instructions:
                     msgs.append({
                         "role": "system",
-                        "content": f"## 技能：{skill.name}\n\n{skill.instructions}"
+                        "content": f"## Skills: {skill.name}\n\n{skill.instructions}"
                     })
         msgs.extend(history)
         msgs.append({"role": "user", "content": content})
@@ -1121,7 +1121,7 @@ class KejiAdapter:
         )
 
     def _prepare_run_result_usage(self, run_result, *, thinking: str = "") -> None:
-        """补全 run_result.usage（流式未返回时估算，保留 cached_tokens）。"""
+        """ run_result.usage(Return,  cached_tokens)."""
         if not run_result:
             return
         reasoning = thinking or ""
@@ -1171,7 +1171,7 @@ class KejiAdapter:
             cost_callback=cost_cb,
         ))
         reply = r.final_content or ""
-        # 提取思考内容和工具调用用于精确估算
+        # extractContentandTool call
         _reasoning = None
         _tc_json = None
         for m in reversed(r.messages or []):
@@ -1252,7 +1252,7 @@ class KejiAdapter:
             except asyncio.TimeoutError:
                 pass
             if done.is_set():
-                # 清空剩余事件
+                # empty
                 while not q.empty():
                     yield await q.get()
                 yield json.dumps({"phase": "done"}, ensure_ascii=False)
@@ -1263,11 +1263,11 @@ class KejiAdapter:
         s.clear(); self.session_manager.save(s)
 
 
-adapter: KejiAdapter | None = None
+adapter: AstraMindAdapter | None = None
 
 
-async def get_adapter() -> KejiAdapter:
+async def get_adapter() -> AstraMindAdapter:
     global adapter
     if adapter is None:
-        adapter = KejiAdapter()
+        adapter = AstraMindAdapter()
     return adapter

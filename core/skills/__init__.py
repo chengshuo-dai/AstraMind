@@ -1,4 +1,4 @@
-"""技能系统：兼容 Anthropic SKILL.md 格式的技能加载与管理"""
+"""Skills:  Anthropic SKILL.md FormatSkillsAdmin"""
 
 from core.skills.models import Skill
 from core.skills.registry import SkillRegistry

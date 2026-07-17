@@ -21,7 +21,7 @@ function toggleDebug() {
 
 function clearDebugEvents() {
   debugEvents = [];
-  document.getElementById('ddBody').innerHTML = '<div class="dd-empty">已清空，等待新事件...</div>';
+  document.getElementById('ddBody').innerHTML = '<div class="dd-empty">Debug events cleared.</div>';
   updateDebugBar();
 }
 
@@ -43,40 +43,40 @@ function refreshDebugPanel() {
 function updateDebugBar() {
   var toolCount = 0;
   for (var i = 0; i < debugEvents.length; i++) {
-    if (debugEvents[i].phase === 'tool_call') toolCount++;
+    if (debugEvents[i].phase === 'tool_Calls') toolCount++;
   }
   var lastTime = debugEvents.length ? new Date(debugEvents[debugEvents.length-1]._time).toLocaleTimeString() : '--';
   document.getElementById('ddBar').textContent =
-    '事件: ' + debugEvents.length + ' | 工具调用: ' + toolCount + ' | 最后: ' + lastTime;
+    'Events: ' + debugEvents.length + ' | Tool calls: ' + toolCount + ' | Last: ' + lastTime;
 }
 
 var _phaseLabel = {
-  knowledge:       [_dualIcon('📖','fa-book-open')+' 知识库', 'dd-knowledge'],
-  thinking:        [_dualIcon('🤔','fa-brain')+' 思考中', 'dd-thinking'],
-  self_check:      [_dualIcon('🔄','fa-rotate')+' 二次确认', 'dd-thinking'],
+  knowledge:       [_dualIcon('📖','fa-book-open')+' Knowledge Base', 'dd-knowledge'],
+  thinking:        [_dualIcon('🤔','fa-brain')+' Thinking', 'dd-thinking'],
+  self_check:      [_dualIcon('🔄','fa-rotate')+' confirm', 'dd-thinking'],
   think_token:     [_dualIcon('💭','fa-comment-dots')+' token', 'dd-thinking'],
-  think_done:      [_dualIcon('✅','fa-circle-check')+' 思考完成', 'dd-thinking'],
-  tool_call:       [_dualIcon('🔧','fa-wrench')+' 调用工具', 'dd-toolcall'],
-  tool_continue:   [_dualIcon('⏳','fa-hourglass-half')+' 自动续传', 'dd-toolcall'],
-  tool_result:     [_dualIcon('📤','fa-cloud-arrow-down')+' 工具返回', 'dd-toolresult'],
-  plan_exec_start: [_dualIcon('⚡','fa-bolt')+' 计划执行', 'dd-thinking'],
-  plan_fallback:   [_dualIcon('🔄','fa-rotate')+' 兜底执行', 'dd-thinking'],
-  plan_step:       [_dualIcon('📋','fa-clock')+' 计划步骤', 'dd-toolcall'],
-  plan_correction: [_dualIcon('🔧','fa-wrench')+' 步骤修正', 'dd-toolcall'],
-  plan_eval:       [_dualIcon('🔍','fa-magnifying-glass')+' 步骤验证', 'dd-thinking'],
-  plan_eval_done:  [_dualIcon('✅','fa-circle-check')+' 验证完成', 'dd-thinking'],
-  plan_answering:  [_dualIcon('🤔','fa-brain')+' 综合分析', 'dd-answer'],
-  answering:       [_dualIcon('🗣','fa-comment')+' 开始回答', 'dd-answer'],
-  answer:          [_dualIcon('💬','fa-comments')+' 回答', 'dd-answer'],
-  error:           [_dualIcon('❌','fa-circle-xmark')+' 错误', 'dd-error'],
-  done:            [_dualIcon('🏁','fa-flag')+' 完成', 'dd-answer']
+  think_done:      [_dualIcon('✅','fa-circle-check')+' completed', 'dd-thinking'],
+  tool_Calls:      [_dualIcon('🔧','fa-wrench')+' Calling tool', 'dd-tool-calls'],
+  tool_continue:   [_dualIcon('⏳','fa-hourglass-half')+' Continuing tool call', 'dd-tool-calls'],
+  tool_result:     [_dualIcon('📤','fa-cloud-arrow-down')+' Tool result', 'dd-toolresult'],
+  plan_exec_start: [_dualIcon('⚡','fa-bolt')+' Plan execution', 'dd-thinking'],
+  plan_fallback:   [_dualIcon('🔄','fa-rotate')+' Execute', 'dd-thinking'],
+  plan_step:       [_dualIcon('📋','fa-clock')+' Plan step', 'dd-tool-calls'],
+  plan_correction: [_dualIcon('🔧','fa-wrench')+' Step correction', 'dd-tool-calls'],
+  plan_eval:       [_dualIcon('🔍','fa-magnifying-glass')+' Step verification', 'dd-thinking'],
+  plan_eval_done:  [_dualIcon('✅','fa-circle-check')+' Verification complete', 'dd-thinking'],
+  plan_answering:  [_dualIcon('🤔','fa-brain')+' analysis', 'dd-answer'],
+  answering:       [_dualIcon('🗣','fa-comment')+' answer', 'dd-answer'],
+  answer:          [_dualIcon('💬','fa-comments')+' answer', 'dd-answer'],
+  error:           [_dualIcon('❌','fa-circle-xmark')+' Error', 'dd-error'],
+  done:            [_dualIcon('🏁','fa-flag')+' completed', 'dd-answer']
 };
 
 function renderEventTimeline() {
   var body = document.getElementById('ddBody');
-  if (!debugEvents.length) { body.innerHTML = '<div class="dd-empty">等待对话事件...</div>'; updateDebugBar(); return; }
+  if (!debugEvents.length) { body.innerHTML = '<div class="dd-empty">Waiting for chat events...</div>'; updateDebugBar(); return; }
 
-  // 将连续同类型事件合并为一条（带计数）
+  // Compact adjacent events of the same type.
   var groups = [];
   var start = Math.max(0, debugEvents.length - 150);
   for (var i = start; i < debugEvents.length; i++) {
@@ -84,7 +84,7 @@ function renderEventTimeline() {
     var last = groups[groups.length - 1];
     if (last && last.phase === e.phase && e.phase !== 'tool_result' && e.phase !== 'error') {
       last.count++;
-      last._time = e._time; // 更新时间戳为最新
+      last._time = e._time; // time
     } else {
       groups.push({ phase: e.phase, _time: e._time, tools: e.tools, tool: e.tool, result: e.result, message: e.message, count: 1 });
     }
@@ -102,7 +102,7 @@ function renderEventTimeline() {
     html += '<span class="dd-time">'+time+'</span> ';
     html += '<span class="dd-phase">'+lb[0]+'</span>' + countLabel;
 
-    if (e.phase === 'tool_call' && e.tools) {
+    if (e.phase === 'tool_Calls' && e.tools) {
       html += ' <span style="color:#6bcf7f">'+escHtml(e.tools.join(', '))+'</span>';
     }
     if (e.phase === 'tool_result') {
@@ -115,8 +115,8 @@ function renderEventTimeline() {
     }
     html += '</div>';
   }
-  body.innerHTML = html || '<div class="dd-empty">无事件</div>';
-  // 只有用户靠近底部才自动滚动
+  body.innerHTML = html || '<div class="dd-empty"></div>';
+  // Keep the view pinned to the bottom when the user is already near the end.
   if (body.scrollTop + body.clientHeight >= body.scrollHeight - 60) {
     body.scrollTop = body.scrollHeight;
   }
@@ -128,7 +128,7 @@ function renderToolDetails() {
   var pairs = [];
   var pending = null;
   for (var i = 0; i < debugEvents.length; i++) {
-    if (debugEvents[i].phase === 'tool_call') {
+    if (debugEvents[i].phase === 'tool_Calls') {
       pending = { time: debugEvents[i]._time, tools: debugEvents[i].tools || [], result: null };
     }
     if (debugEvents[i].phase === 'tool_result' && pending) {
@@ -138,13 +138,13 @@ function renderToolDetails() {
     }
   }
 
-  if (!pairs.length) { body.innerHTML = '<div class="dd-empty">暂无工具调用记录</div>'; return; }
+  if (!pairs.length) { body.innerHTML = '<div class="dd-empty">No tool-call records.</div>'; return; }
 
   var html = '';
   for (var j = 0; j < pairs.length; j++) {
     var p = pairs[j];
     var time = new Date(p.time).toLocaleTimeString();
-    html += '<div class="dd-entry dd-toolcall">';
+    html += '<div class="dd-entry dd-tool-calls">';
     html += '<span class="dd-time">'+time+'</span> ';
     html += '<span class="dd-phase">🔧 '+escHtml(p.tools.join(', '))+'</span>';
     if (p.result) {
@@ -152,7 +152,7 @@ function renderToolDetails() {
       html += escHtml((p.result.result||'').substring(0, 800));
       html += '</div>';
     } else {
-      html += '<div class="dd-detail" style="color:#e8b84b">等待结果...</div>';
+      html += '<div class="dd-detail" style="color:#e8b84b">Waiting for result...</div>';
     }
     html += '</div>';
   }
@@ -163,7 +163,7 @@ function renderToolDetails() {
 
 function renderRawJSON() {
   var body = document.getElementById('ddBody');
-  if (!debugEvents.length) { body.innerHTML = '<div class="dd-empty">无数据</div>'; return; }
+  if (!debugEvents.length) { body.innerHTML = '<div class="dd-empty">No data.</div>'; return; }
 
   var recent = debugEvents.slice(-30);
   var html = '<pre style="font-size:10px;line-height:1.4;white-space:pre-wrap;word-break:break-all">';
@@ -183,11 +183,11 @@ function renderRawJSON() {
 
 function refreshDebugLogs() {
   var body = document.getElementById('ddBody');
-  body.innerHTML = '<div style="text-align:center;padding:20px;color:#5a6080"><div class="spinner"></div>加载日志...</div>';
+  body.innerHTML = '<div style="text-align:center;padding:20px;color:#5a6080"><div class="spinner"></div>Loading logs...</div>';
 
-  kejiFetch('/api/debug/logs?limit=100').then(function(r){return r.json()}).then(function(d){
+  astraMindFetch('/api/debug/logs?limit=100').then(function(r){return r.json()}).then(function(d){
     var logs = d.logs||[];
-    if (!logs.length) { body.innerHTML = '<div class="dd-empty">暂无日志</div>'; return; }
+    if (!logs.length) { body.innerHTML = '<div class="dd-empty">No logs.</div>'; return; }
     var html = '';
     var start = Math.max(0, logs.length - 80);
     for (var i = start; i < logs.length; i++) {
@@ -198,14 +198,14 @@ function refreshDebugLogs() {
       html += '<span>'+escHtml(l.message)+'</span>';
       html += '</div>';
     }
-    body.innerHTML = html || '<div class="dd-empty">无日志</div>';
+    body.innerHTML = html || '<div class="dd-empty">No logs.</div>';
     body.scrollTop = body.scrollHeight;
   }).catch(function(e){
-    body.innerHTML = '<div class="dd-empty">日志加载失败: '+e.message+'</div>';
+    body.innerHTML = '<div class="dd-empty">Failed to load logs: '+e.message+'</div>';
   });
 }
 
-// 每2秒自动刷新（仅在面板打开时）
+// Refresh while the panel is open.
 setInterval(function() {
   if (!document.getElementById('debugDrawer').classList.contains('open')) return;
   if (debugActiveTab === 'events') renderEventTimeline();
@@ -214,5 +214,5 @@ setInterval(function() {
 }, 2000);
 
 
-// ===== 数据库管理 & 智能问数 =====
+// ===== DatabaseAdmin & smart query =====
 var _sqAbort = null;

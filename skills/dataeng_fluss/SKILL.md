@@ -1,6 +1,6 @@
 ---
 name: fluss
-description: Apache Fluss（孵化中）流式存储专家知识，用于实时分析和湖仓架构。涵盖低延迟数据摄入、Delta Join、Paimon/Iceberg 分层存储以及 Flink/Spark 目录集成。
+description: Apache Fluss(in), analysisand.lowdata, Delta Join, Paimon/Iceberg  Flink/Spark .
 ---
 
 # Apache Fluss Expert

@@ -419,7 +419,7 @@ class FeishuChannel(BaseChannel):
         """
         Stop the Feishu bot.
 
-        Notice: lark.ws.Client does not expose stop method， simply exiting the program will close the client.
+        Notice: lark.ws.Client does not expose stop method,  simply exiting the program will close the client.
 
         Reference: https://github.com/larksuite/oapi-sdk-python/blob/v2_main/lark_oapi/ws/client.py#L86
         """
@@ -460,7 +460,7 @@ class FeishuChannel(BaseChannel):
             mentions: List of mention objects from Feishu message
 
         Returns:
-            Text with placeholders replaced by @姓名 (open_id)
+            Text with placeholders replaced by @Name (open_id)
         """
         if not mentions or not text:
             return text
@@ -478,7 +478,7 @@ class FeishuChannel(BaseChannel):
             user_id = user_id_obj.user_id
             name = mention.name or key
 
-            # Format: @姓名 (open_id, user_id: xxx)
+            # Format: @Name (open_id, user_id: xxx)
             if open_id and user_id:
                 replacement = f"@{name} ({open_id}, user id: {user_id})"
             elif open_id:

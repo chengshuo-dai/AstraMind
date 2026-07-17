@@ -1,7 +1,7 @@
-## 子任务结果通知
+## Resultnotification
 
-任务: {{ task }}
-状态: {{ status_text }}
+: {{ task }}
+Status: {{ status_text }}
 
-结果:
+Result:
 {{ result }}

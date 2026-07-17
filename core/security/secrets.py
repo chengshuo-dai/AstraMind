@@ -1,4 +1,4 @@
-"""配置加载与 ${ENV_VAR} 密钥解析。"""
+"""configuration ${ENV_VAR} Parse."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from loguru import logger
 
 _ENV_PATTERN = re.compile(r"^\$\{([A-Za-z_][A-Za-z0-9_]*)\}$")
 
-# 日志中脱敏的键名（小写匹配）
+# logsinkeyname(match)
 _SECRET_KEYS = frozenset({
     "api_key", "app_secret", "secret", "password", "token",
     "verification_token", "encrypt_key", "work_secret",
@@ -20,7 +20,7 @@ _SECRET_KEYS = frozenset({
 
 
 def resolve_env_ref(value: str) -> str:
-    """将 '${VAR}' 解析为环境变量；非引用格式原样返回。"""
+    """ '${VAR}' ParseEnvironment variable; citationFormatReturn."""
     if not isinstance(value, str):
         return value
     m = _ENV_PATTERN.match(value.strip())
@@ -29,12 +29,12 @@ def resolve_env_ref(value: str) -> str:
     var = m.group(1)
     resolved = os.environ.get(var, "")
     if not resolved:
-        logger.warning("环境变量 {} 未设置（配置项引用了 ${{{}}}）", var, var)
+        logger.warning("Environment variable {} is not set(referenced by config item ${{{}}})", var, var)
     return resolved
 
 
 def resolve_secrets(obj: Any) -> Any:
-    """递归解析配置中的 ${ENV} 引用。"""
+    """Parseconfigurationin ${ENV} citation."""
     if isinstance(obj, dict):
         return {k: resolve_secrets(v) for k, v in obj.items()}
     if isinstance(obj, list):
@@ -45,7 +45,7 @@ def resolve_secrets(obj: Any) -> Any:
 
 
 def mask_secrets(obj: Any) -> Any:
-    """用于审计/日志的参数脱敏。"""
+    """/logsparameter."""
     if isinstance(obj, dict):
         out = {}
         for k, v in obj.items():
@@ -60,7 +60,7 @@ def mask_secrets(obj: Any) -> Any:
 
 
 def load_dotenv_file(project_root: Path | None = None) -> None:
-    """从项目根目录 .env 加载环境变量（不覆盖已存在的变量）。"""
+    """items .env Environment variable(already exists)."""
     root = project_root or Path(__file__).resolve().parent.parent.parent
     env_file = root / ".env"
     if not env_file.is_file():
@@ -91,7 +91,7 @@ def is_env_ref(value: str) -> bool:
 
 
 def upsert_dotenv_var(project_root: Path, key: str, value: str) -> None:
-    """写入或更新项目根 .env 中的变量（不覆盖其他行）。"""
+    """Writeoritems .env in(Otherrow)."""
     env_file = project_root / ".env"
     lines: list[str] = []
     if env_file.is_file():
@@ -115,11 +115,11 @@ def upsert_dotenv_var(project_root: Path, key: str, value: str) -> None:
         out.append(f"{key}={value}")
     env_file.write_text("\n".join(out) + "\n", encoding="utf-8")
     os.environ[key] = value
-    logger.info("已更新 .env 中的 {}", key)
+    logger.info("updated .env in {}", key)
 
 
 def persist_provider_api_key(config: dict, provider: str, api_key: str, project_root: Path | None = None) -> None:
-    """将模型 API Key 写入 .env，并在 config 中改为 ${ENV} 引用。"""
+    """model API Key Write .env, in config in ${ENV} citation."""
     key = (api_key or "").strip()
     if not key or is_env_ref(key) or key in ("***", "••••"):
         return
@@ -132,7 +132,7 @@ def persist_provider_api_key(config: dict, provider: str, api_key: str, project_
 
 
 def mask_api_key_for_settings(raw: str) -> tuple[str, bool]:
-    """返回 (展示值, 是否已配置)。不向浏览器回传明文密钥。"""
+    """Return (, yesnoconfiguration).browser."""
     if not raw:
         return "", False
     if is_env_ref(raw):
@@ -141,13 +141,13 @@ def mask_api_key_for_settings(raw: str) -> tuple[str, bool]:
 
 
 def load_app_config(config_path: Path | None = None) -> dict:
-    """加载 config.yaml 并解析环境变量引用。"""
+    """ config.yaml ParseEnvironment variablecitation."""
     root = Path(__file__).resolve().parent.parent.parent
     load_dotenv_file(root)
     if config_path is None:
         config_path = root / "config.yaml"
     if not config_path.is_file():
-        logger.warning("配置文件不存在: {}", config_path)
+        logger.warning("configurationFile does not exist: {}", config_path)
         return {}
     with open(config_path, "r", encoding="utf-8") as f:
         raw = yaml.safe_load(f) or {}

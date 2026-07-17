@@ -1,4 +1,4 @@
-"""SelfCheckTool — 系统自检工具"""
+"""SelfCheckTool — Tools"""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ if TYPE_CHECKING:
 
 
 class SelfCheckTool(Tool):
-    """运行系统全面自检：工具可达性、MCP服务器、数据库、向量存储、Ollama、文件系统、配置"""
+    """rowpage: Toolsreachability, MCPservice, Database, vector store, Ollama, Filesystem, configuration"""
 
     def __init__(
         self,
@@ -32,11 +32,11 @@ class SelfCheckTool(Tool):
     @property
     def description(self) -> str:
         return (
-            "运行系统全面自检，检查所有关键组件是否正常。\n"
-            "检查项：工具可达性、MCP服务器、数据库(keji.db)、"
-            "向量存储(ChromaDB)、Ollama服务、文件系统(data/)、配置完整性。\n"
-            "当用户要求自检、或你发现工具有异常时，调用此工具。\n"
-            "结果会同时保存到 data/selfcheck/latest.json。"
+            "rowpage, checkkeygroupyesnonormal.\n"
+            "checkitems: Toolsreachability, MCPservice, Database(astramind.db), "
+            "vector store(ChromaDB), Ollamaservice, Filesystem(data/), configuration completeness.\n"
+            "User, orTools, callTools.\n"
+            "ResultSave data/selfcheck/latest.json."
         )
 
     @property
@@ -47,7 +47,7 @@ class SelfCheckTool(Tool):
                 "scope": {
                     "type": "string",
                     "enum": ["full", "tools", "mcp", "database"],
-                    "description": "检查范围：full（全部）、tools（仅工具）、mcp（仅MCP）、database（仅数据库）",
+                    "description": "check: full(all), tools(Tools), mcp(MCP), database(Database)",
                 },
             },
         }

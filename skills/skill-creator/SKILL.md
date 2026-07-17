@@ -1,6 +1,6 @@
 ---
 name: skill-creator
-description: 创建、修改和优化技能。支持从零创建技能、编辑现有技能、运行评估测试、基准测试和触发词优化。
+description: , andSkills.supportSkills, EditSkills, row, and.
 ---
 
 # Skill Creator

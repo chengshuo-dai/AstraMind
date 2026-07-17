@@ -1,4 +1,4 @@
-"""团队文件工作区：共享目录 + 每用户目录 + 按角色访问控制。"""
+"""Team FilesWorkspace: total + User + roleaccess."""
 
 from __future__ import annotations
 
@@ -37,7 +37,7 @@ def users_root() -> Path:
 def user_dir(user_id: str) -> Path:
     safe = re.sub(r"[^\w\-]", "", (user_id or "").strip())[:64]
     if not safe:
-        raise WorkspaceError("无效用户 ID")
+        raise WorkspaceError("invalidUser ID")
     return (users_root() / safe).resolve()
 
 
@@ -53,7 +53,7 @@ def is_workspace_enabled(config: dict | None = None) -> bool:
 
 
 def ensure_layout() -> Path:
-    """创建 workspace/shared 与 workspace/users。"""
+    """ workspace/shared  workspace/users."""
     root = workspace_root()
     shared = shared_dir()
     users = users_root()
@@ -62,8 +62,8 @@ def ensure_layout() -> Path:
     readme = shared / "README.txt"
     if not readme.is_file():
         readme.write_text(
-            "此目录为全员共享文件夹。\n"
-            "所有登录用户可浏览、上传；管理员可管理全部用户目录。\n",
+            "Shared Files.\n"
+            "Sign inUserbrowse, upload; AdministratorAdminAll Users.\n",
             encoding="utf-8",
         )
     return root
@@ -117,13 +117,13 @@ def assert_access(
     must_be_file: bool = False,
     write: bool = False,
 ) -> Path:
-    """校验用户对工作区路径的访问权限。"""
+    """UserWorkspacePathaccesspermission."""
     if not path or not str(path).strip():
-        raise WorkspaceError("未提供路径")
+        raise WorkspaceError("path was not provided")
     resolved = Path(str(path).strip()).resolve()
     root = workspace_root()
     if not _is_under(resolved, root):
-        raise WorkspaceError("只能访问团队文件工作区内的路径")
+        raise WorkspaceError("accessTeam FilesWorkspacePath")
 
     if user.is_admin:
         allowed = True
@@ -132,17 +132,17 @@ def assert_access(
         allowed = _is_under(resolved, shared_dir()) or _is_under(resolved, mine)
 
     if not allowed:
-        raise WorkspaceError("无权访问该路径（仅可访问共享文件与您自己的文件夹）")
+        raise WorkspaceError("accessPath(accessShared FilesFolder)")
 
     if write and not can_write(resolved, user):
-        raise WorkspaceError("当前账号无写入权限")
+        raise WorkspaceError("firstWritepermission")
 
     if must_exist and not resolved.exists():
-        raise WorkspaceError(f"路径不存在：{resolved}")
+        raise WorkspaceError(f"Path does not exist: {resolved}")
     if must_be_dir and resolved.exists() and not resolved.is_dir():
-        raise WorkspaceError(f"不是文件夹：{resolved}")
+        raise WorkspaceError(f"yesFolder: {resolved}")
     if must_be_file and resolved.exists() and not resolved.is_file():
-        raise WorkspaceError(f"不是文件：{resolved}")
+        raise WorkspaceError(f"yesFile: {resolved}")
 
     return resolved
 
@@ -153,14 +153,14 @@ def list_roots(user: CurrentUser) -> list[dict]:
     roots = [
         {
             "id": "shared",
-            "name": "共享文件",
+            "name": "Shared Files",
             "path": str(shared_dir()),
             "icon": "shared",
             "can_write": user.role != "readonly",
         },
         {
             "id": "mine",
-            "name": "我的文件",
+            "name": "My Files",
             "path": str(user_dir(user.id)),
             "icon": "mine",
             "can_write": user.role != "readonly",
@@ -170,7 +170,7 @@ def list_roots(user: CurrentUser) -> list[dict]:
         roots.append(
             {
                 "id": "users",
-                "name": "全部用户",
+                "name": "All Users",
                 "path": str(users_root()),
                 "icon": "users",
                 "can_write": True,
@@ -184,18 +184,18 @@ def default_list_path(user: CurrentUser) -> str:
 
 
 def path_display(path: str, user: CurrentUser) -> str:
-    """面包屑友好路径。"""
+    """pagePath."""
     try:
         p = Path(path).resolve()
         root = workspace_root()
         rel = p.relative_to(root)
         parts = list(rel.parts)
         if not parts:
-            return "工作区"
+            return "Workspace"
         if parts[0] == _SHARED:
-            parts[0] = "共享文件"
+            parts[0] = "Shared Files"
         elif parts[0] == _USERS:
-            parts[0] = "用户文件"
+            parts[0] = "UserFile"
             if len(parts) >= 2:
                 from core.database.db import get_db
 
@@ -208,7 +208,7 @@ def path_display(path: str, user: CurrentUser) -> str:
 
 
 def policy_roots() -> list[Path]:
-    """供 path_policy / MCP 合并的允许根目录。"""
+    """ path_policy / MCP ."""
     ensure_layout()
     return [workspace_root()]
 
@@ -223,4 +223,4 @@ def check_workspace_path(
         resolved = assert_access(path, user, write=write, **kwargs)
         return str(resolved), None
     except WorkspaceError as e:
-        return None, f"错误：{e}"
+        return None, f"Error: {e}"

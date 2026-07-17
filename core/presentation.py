@@ -1,20 +1,20 @@
-"""企业级 PPT 生成引擎（视觉增强版）
+"""enterprise-grade PPT generateengine()
 
-设计理念：
-  - 内容以「卡片」形式呈现，白色卡片 + 阴影，视觉层次分明
-  - 统一的中文字体排版（Microsoft YaHei），专业间距体系
-  - 精致装饰元素（左侧色条、装饰线、几何元素）
-  - 所有主题统一遵守：浅色背景 + 白色卡片 + 主题色点缀
+Design: 
+  - Content'card', white card + , 
+  - Chinese(Microsoft YaHei), 
+  - (leftitems, , )
+  - Subject:  + white card + Subject
 
-支持：
-  - 6 套内置主题配色
-  - 多种版式：内容/两栏/图文/章节页/要点
-  - 图表：柱状/折线/饼图/面积
-  - 表格（主题色表头 + 交替行）
-  - 图片插入（自动缩放）
-  - 演讲者备注
-  - 切换动画
-  - 模板加载（.potx/.pptx）
+support: 
+  - 6 Subject
+  - : Content///page/
+  - Chart: ///page
+  - Table(SubjectHeader + row)
+  - Image()
+  - Speaker notes
+  - switch
+  - template(.potx/.pptx)
 """
 
 import json
@@ -32,11 +32,11 @@ from lxml import etree
 
 
 class PresentationBuilder:
-    """演示文稿构建器（视觉增强版）"""
+    """demo()"""
 
     THEMES = {
         "default": {
-            "name": "科吉默认",
+            "name": "AstraMind",
             "primary": RGBColor(0x1E, 0x27, 0x61),
             "accent": RGBColor(0x4F, 0x6E, 0xF7),
             "white": RGBColor(0xFF, 0xFF, 0xFF),
@@ -56,7 +56,7 @@ class PresentationBuilder:
             ],
         },
         "modern": {
-            "name": "现代简约",
+            "name": "",
             "primary": RGBColor(0x2C, 0x3E, 0x50),
             "accent": RGBColor(0xE7, 0x4C, 0x3C),
             "white": RGBColor(0xFF, 0xFF, 0xFF),
@@ -76,7 +76,7 @@ class PresentationBuilder:
             ],
         },
         "minimal": {
-            "name": "极简白",
+            "name": "",
             "primary": RGBColor(0x33, 0x33, 0x33),
             "accent": RGBColor(0x00, 0x96, 0x88),
             "white": RGBColor(0xFF, 0xFF, 0xFF),
@@ -96,7 +96,7 @@ class PresentationBuilder:
             ],
         },
         "dark": {
-            "name": "暗色商务",
+            "name": "",
             "primary": RGBColor(0x1A, 0x1A, 0x2E),
             "accent": RGBColor(0x00, 0xD2, 0xFF),
             "white": RGBColor(0xFF, 0xFF, 0xFF),
@@ -116,7 +116,7 @@ class PresentationBuilder:
             ],
         },
         "nature": {
-            "name": "自然清新",
+            "name": "",
             "primary": RGBColor(0x27, 0xAE, 0x60),
             "accent": RGBColor(0x2E, 0xCC, 0x71),
             "white": RGBColor(0xFF, 0xFF, 0xFF),
@@ -136,7 +136,7 @@ class PresentationBuilder:
             ],
         },
         "warm": {
-            "name": "暖色调",
+            "name": "",
             "primary": RGBColor(0x8B, 0x45, 0x13),
             "accent": RGBColor(0xE6, 0x7E, 0x22),
             "white": RGBColor(0xFF, 0xFF, 0xFF),
@@ -157,7 +157,7 @@ class PresentationBuilder:
         },
     }
 
-    # 切换效果 OXML 标签映射
+    # switch OXML 
     TRANSITION_TAGS = {
         "fade": "p:fade",
         "push": "p:push",
@@ -176,7 +176,7 @@ class PresentationBuilder:
         "area": XL_CHART_TYPE.AREA,
     }
 
-    # ──────── 初始化 ────────
+    # ────────  ────────
 
     def __init__(self, template_path: str = "", theme: str = "default"):
         if template_path and os.path.isfile(template_path):
@@ -189,10 +189,10 @@ class PresentationBuilder:
         self.theme = self.THEMES.get(theme, self.THEMES["default"])
         self._slide_index = 0
 
-    # ──────── 公开 API ────────
+    # ────────  API ────────
 
     def add_cover(self, title: str, subtitle: str = ""):
-        """添加封面页（深色背景 + 装饰几何元素）"""
+        """pagepage( + )"""
         t = self.theme
         slide = self.prs.slides.add_slide(self.prs.slide_layouts[6])
         self._set_bg(slide, t["bg_dark"])
@@ -200,15 +200,15 @@ class PresentationBuilder:
         sw = self.prs.slide_width
         sh = self.prs.slide_height
 
-        # 顶部装饰条
+        # top accent bar
         self._add_rect(slide, Inches(0), Inches(0), sw, Inches(0.06), t["accent"])
-        # 底部装饰条
+        # bottomitems
         self._add_rect(slide, Inches(0), sh - Inches(0.06), sw, Inches(0.06), t["accent"])
 
-        # 左侧竖线装饰
+        # left
         self._add_rect(slide, Inches(1.2), Inches(2.5), Inches(0.04), Inches(2.5), t["accent"])
 
-        # 标题
+        # Title
         tb = slide.shapes.add_textbox(Inches(1.8), Inches(2.2),
                                       Inches(10), Inches(1.8))
         tf = tb.text_frame
@@ -218,7 +218,7 @@ class PresentationBuilder:
         self._set_paragraph_font(p, Pt(42), t["white"], bold=True)
         p.alignment = PP_ALIGN.LEFT
 
-        # 副标题
+        # subtitle
         if subtitle:
             tb = slide.shapes.add_textbox(Inches(1.8), Inches(4.2),
                                           Inches(10), Inches(0.8))
@@ -228,10 +228,10 @@ class PresentationBuilder:
             self._set_paragraph_font(p, Pt(18), t["gray"])
             p.alignment = PP_ALIGN.LEFT
 
-        # 右下角装饰方块
+        # 
         self._add_rect(slide, sw - Inches(2.0), sh - Inches(2.0),
                        Inches(1.0), Inches(1.0), t["accent"])
-        # 透明方块衬底
+        # 
         self._add_rect(slide, sw - Inches(1.4), sh - Inches(1.4),
                        Inches(0.6), Inches(0.6),
                        RGBColor(0xFF, 0xFF, 0xFF))
@@ -239,7 +239,7 @@ class PresentationBuilder:
         self._slide_index += 1
 
     def add_slide(self, data: dict):
-        """根据 layout 分发到对应构建方法"""
+        """ layout """
         layout = data.get("layout", "content")
         data.setdefault("transition", None)
         data.setdefault("notes", "")
@@ -265,7 +265,7 @@ class PresentationBuilder:
         self._slide_index += 1
 
     def save(self, path: str):
-        """保存为 pptx 文件"""
+        """Save pptx File"""
         os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
         self.prs.save(path)
 
@@ -273,28 +273,28 @@ class PresentationBuilder:
     def slide_count(self) -> int:
         return len(self.prs.slides)
 
-    # ──────── 页面构建器 ────────
+    # ──────── page ────────
 
     def _add_content(self, data: dict):
-        """内容页：左侧装饰色条 + 标题 + 卡片内正文"""
+        """Contentpage: leftitems + Title + card body"""
         t = self.theme
         slide = self._create_slide(t["bg_light"])
 
-        title = data.get("title", f"第{self._slide_index + 1}页")
+        title = data.get("title", f"No.{self._slide_index + 1}page")
         content = data.get("content", "")
 
-        # 左侧装饰色条
+        # leftitems
         self._add_rect(slide, Inches(0), Inches(0),
                        Inches(0.06), self.prs.slide_height, t["accent"])
 
-        # 标题
+        # Title
         self._add_slide_title(slide, title)
 
-        # 白色卡片
+        # white card
         card = self._add_card(slide, Inches(0.5), Inches(1.5),
                               Inches(12.333), Inches(5.6))
 
-        # 卡片内正文
+        # card body
         tb = slide.shapes.add_textbox(Inches(1.0), Inches(1.8),
                                       Inches(11.333), Inches(5.0))
         tf = tb.text_frame
@@ -324,14 +324,14 @@ class PresentationBuilder:
         self._apply_transition(slide, data.get("transition", ""))
 
     def _add_bullet(self, data: dict):
-        """要点页：卡片内项目符号列表"""
+        """page: carditemslist"""
         t = self.theme
         slide = self._create_slide(t["bg_light"])
 
-        title = data.get("title", f"第{self._slide_index + 1}页")
+        title = data.get("title", f"No.{self._slide_index + 1}page")
         content = data.get("content", "")
 
-        # 左侧装饰色条
+        # leftitems
         self._add_rect(slide, Inches(0), Inches(0),
                        Inches(0.06), self.prs.slide_height, t["accent"])
 
@@ -361,7 +361,7 @@ class PresentationBuilder:
         self._apply_transition(slide, data.get("transition", ""))
 
     def _add_two_column(self, data: dict):
-        """两栏布局：两张并排卡片"""
+        """: slidescard"""
         t = self.theme
         slide = self._create_slide(t["bg_light"])
 
@@ -373,13 +373,13 @@ class PresentationBuilder:
 
         self._add_slide_title(slide, title)
 
-        # 左卡片
+        # card
         self._add_card(slide, Inches(0.5), Inches(1.5),
                        Inches(5.9), Inches(5.6))
         self._add_column_text(slide, Inches(0.8), Inches(1.7),
                               Inches(5.3), left_content, t)
 
-        # 右卡片
+        # card
         self._add_card(slide, Inches(6.9), Inches(1.5),
                        Inches(5.9), Inches(5.6))
         self._add_column_text(slide, Inches(7.2), Inches(1.7),
@@ -389,7 +389,7 @@ class PresentationBuilder:
         self._apply_transition(slide, data.get("transition", ""))
 
     def _add_image(self, data: dict, image_on_left: bool = False):
-        """图文布局：卡片内文字 + 图片"""
+        """: card + Image"""
         t = self.theme
         slide = self._create_slide(t["bg_light"])
 
@@ -413,14 +413,14 @@ class PresentationBuilder:
                 slide.shapes.add_picture(image_path, img_left, Inches(2.0),
                                          width=Inches(5.0))
             except Exception:
-                # 图片加载失败，全宽文字
+                # ImageLoad failed, 
                 text_left = Inches(1.0)
                 text_width = Inches(11.333)
         else:
             text_left = Inches(1.0)
             text_width = Inches(11.333)
 
-        # 文字
+        # 
         tb = slide.shapes.add_textbox(text_left, Inches(1.8),
                                       text_width, Inches(5.0))
         tf = tb.text_frame
@@ -442,7 +442,7 @@ class PresentationBuilder:
         self._apply_transition(slide, data.get("transition", ""))
 
     def _add_chart(self, data: dict):
-        """图表页：卡片内嵌图表"""
+        """Chartpage: cardChart"""
         t = self.theme
         slide = self._create_slide(t["bg_light"])
 
@@ -457,7 +457,7 @@ class PresentationBuilder:
         categories = cd.get("categories", [])
         series_list = cd.get("series", [])
 
-        # 图表放在卡片区域
+        # Chartincard
         chart_top = Inches(1.5) if title else Inches(0.5)
         chart_height = Inches(5.6) if title else Inches(6.5)
         self._add_card(slide, Inches(0.5), chart_top,
@@ -500,7 +500,7 @@ class PresentationBuilder:
         self._apply_transition(slide, data.get("transition", ""))
 
     def _add_table(self, data: dict):
-        """表格页：卡片内表格，更精致的表头/行样式"""
+        """Tablepage: cardTable, Header/row"""
         t = self.theme
         slide = self._create_slide(t["bg_light"])
 
@@ -518,11 +518,11 @@ class PresentationBuilder:
 
             table_top = Inches(1.5) if title else Inches(0.5)
 
-            # 先放卡片（表格上方留空间）
+            # card(Tableaboveempty)
             card = self._add_card(slide, Inches(0.5), table_top,
                                   Inches(12.333), Inches(5.8))
 
-            # 表格 - 盖在卡片上
+            # Table - incard
             table_shape = slide.shapes.add_table(
                 num_rows, num_cols,
                 Inches(0.8), table_top + Inches(0.2),
@@ -530,7 +530,7 @@ class PresentationBuilder:
             )
             table = table_shape.table
 
-            # 表头
+            # Header
             for ci in range(num_cols):
                 cell = table.cell(0, ci)
                 cell.text = str(headers[ci]) if ci < len(headers) else ""
@@ -540,7 +540,7 @@ class PresentationBuilder:
                     p.alignment = PP_ALIGN.CENTER
                 cell.vertical_anchor = MSO_ANCHOR.MIDDLE
 
-            # 数据行
+            # Data rows
             for ri, row in enumerate(rows):
                 for ci, val in enumerate(row):
                     cell = table.cell(ri + 1, ci)
@@ -556,16 +556,16 @@ class PresentationBuilder:
         self._apply_transition(slide, data.get("transition", ""))
 
     def _add_section(self, data: dict):
-        """章节页：深色背景 + 大字 + 装饰几何"""
+        """page:  +  + """
         t = self.theme
         slide = self._create_slide(t["bg_dark"])
 
         sw = self.prs.slide_width
 
-        # 顶部装饰条
+        # top accent bar
         self._add_rect(slide, Inches(0), Inches(0), sw, Inches(0.04), t["accent"])
 
-        # 左侧大字装饰（章节编号或首字母装饰）
+        # left(or)
         section_num = data.get("section_num", "")
         if section_num:
             tb = slide.shapes.add_textbox(Inches(1.5), Inches(1.5),
@@ -575,7 +575,7 @@ class PresentationBuilder:
             self._set_paragraph_font(p, Pt(60), t["accent"], bold=True)
             p.alignment = PP_ALIGN.LEFT
 
-        # 大标题
+        # Title
         tb = slide.shapes.add_textbox(Inches(1.5), Inches(3.0),
                                       Inches(10.333), Inches(2.0))
         tf = tb.text_frame
@@ -585,36 +585,36 @@ class PresentationBuilder:
         self._set_paragraph_font(p, Pt(40), t["white"], bold=True)
         p.alignment = PP_ALIGN.LEFT
 
-        # 装饰横线
+        # 
         self._add_rect(slide, Inches(1.5), Inches(5.3),
                        Inches(3), Inches(0.04), t["accent"])
 
-        # 右下装饰方块
+        # 
         self._add_rect(slide, sw - Inches(1.5), Inches(5.8),
                        Inches(0.8), Inches(0.8), t["accent"])
 
         self._apply_transition(slide, data.get("transition", ""))
 
-    # ──────── 工具方法 ────────
+    # ──────── Tools ────────
 
     def _create_slide(self, bg_color):
-        """创建空白幻灯片并设置背景色"""
+        """emptySlidesSettings"""
         slide = self.prs.slides.add_slide(self.prs.slide_layouts[6])
         self._set_bg(slide, bg_color)
         return slide
 
     def _set_bg(self, slide, color: RGBColor):
-        """设置幻灯片背景色"""
+        """SettingsSlides"""
         fill = slide.background.fill
         fill.solid()
         fill.fore_color.rgb = color
 
     def _add_textbox(self, slide, left, top, width, height):
-        """添加文本框"""
+        """text"""
         return slide.shapes.add_textbox(left, top, width, height)
 
     def _add_rect(self, slide, left, top, width, height, color: RGBColor):
-        """添加填充矩形（装饰线/色块）"""
+        """(/)"""
         shape = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, left, top, width, height)
         shape.fill.solid()
         shape.fill.fore_color.rgb = color
@@ -622,7 +622,7 @@ class PresentationBuilder:
         return shape
 
     def _add_card(self, slide, left, top, width, height):
-        """添加圆角白色卡片（带阴影）"""
+        """white card()"""
         t = self.theme
         shape = slide.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE,
                                        left, top, width, height)
@@ -634,7 +634,7 @@ class PresentationBuilder:
         return shape
 
     def _add_shadow(self, shape):
-        """为形状添加柔和阴影（OXML）"""
+        """and(OXML)"""
         spPr = shape._element.spPr
         for child in list(spPr):
             if child.tag == qn('a:effectLst'):
@@ -654,7 +654,7 @@ class PresentationBuilder:
         alpha.set('val', '12000')
 
     def _add_slide_title(self, slide, title: str):
-        """统一风格添加页面标题"""
+        """stylepageTitle"""
         t = self.theme
         tb = slide.shapes.add_textbox(Inches(0.8), Inches(0.35),
                                       Inches(11.733), Inches(0.9))
@@ -665,7 +665,7 @@ class PresentationBuilder:
         self._set_paragraph_font(p, Pt(28), t["primary"], bold=True)
 
     def _add_column_text(self, slide, left, top, width, content, theme):
-        """在卡片内添加栏文本"""
+        """incardtext"""
         tb = slide.shapes.add_textbox(left, top, width, Inches(5.0))
         tf = tb.text_frame
         tf.word_wrap = True
@@ -689,7 +689,7 @@ class PresentationBuilder:
                 p.line_spacing = Pt(22)
 
     def _add_notes(self, slide, notes: str):
-        """添加演讲者备注"""
+        """Speaker notes"""
         if not notes:
             return
         try:
@@ -699,7 +699,7 @@ class PresentationBuilder:
             pass
 
     def _apply_transition(self, slide, name: str):
-        """应用幻灯片切换效果（OXML）"""
+        """Slidesswitch(OXML)"""
         if not name:
             return
         tag = self.TRANSITION_TAGS.get(name.lower())
@@ -719,7 +719,7 @@ class PresentationBuilder:
         trans_elem.set('dur', '500')
 
     def _set_cell_bg(self, cell, color: RGBColor):
-        """设置表格单元格背景色"""
+        """SettingsTable"""
         tcPr = cell._tc.get_or_add_tcPr()
         for child in list(tcPr):
             if child.tag == qn('a:solidFill'):
@@ -730,7 +730,7 @@ class PresentationBuilder:
 
     def _set_paragraph_font(self, paragraph, size=None, color=None,
                             bold=None, name="Microsoft YaHei"):
-        """设置段落字体（含东亚字体回退）"""
+        """Settings(includingfallback)"""
         run = paragraph.runs[0] if paragraph.runs else paragraph.add_run()
         if bold is not None:
             run.font.bold = bold
@@ -740,7 +740,7 @@ class PresentationBuilder:
             run.font.color.rgb = color
         if name:
             run.font.name = name
-            # 设置东亚字体
+            # Settings
             rPr = run._r.get_or_add_rPr()
             for child in list(rPr):
                 if child.tag == qn('a:ea'):
@@ -756,34 +756,34 @@ def create_presentation(
     theme: str = "default",
     save_path: str = "",
 ) -> str:
-    """创建 PowerPoint 演示文稿（完整功能版）
+    """ PowerPoint demo()
 
-    参数:
-        title: 演示标题（封面页用）
-        slides: JSON 数组，每项格式见下方说明
-        template_path: 模板文件路径 (.potx/.pptx)
-        theme: 主题名 default|modern|minimal|dark|nature|warm
-        save_path: 保存路径，默认桌面
+    parameter:
+        title: demoTitle(pagepage)
+        slides: JSON countgroup, itemsFormatbelow
+        template_path: templateFile path (.potx/.pptx)
+        theme: Subjectname default|modern|minimal|dark|nature|warm
+        save_path: SavePath, page
 
-    Slide JSON 格式:
+    Slide JSON Format:
         {
-            "title": "页面标题",
-            "content": "正文（\\n 换行，## 前缀=小标题）",
-            "bullet": true,           // 项目符号模式（向后兼容）
+            "title": "pageTitle",
+            "content": "Body(\\n line break, ## prefix=Title)",
+            "bullet": true,           // itemsMode()
             "layout": "content",      // content|bullet|two_column|image_right|image_left|section|chart|table
-            "subtitle": "副标题",
-            "section_num": "01",      // 章节编号（section 布局时用）
-            "notes": "演讲者备注",
-            "image": "C:/photo.png",  // 图片路径（图文布局时用）
-            "chart": {                // 图表数据
+            "subtitle": "subtitle",
+            "section_num": "01",      // (section )
+            "notes": "Speaker notes",
+            "image": "C:/photo.png",  // ImagePath()
+            "chart": {                // Chartdata
                 "type": "column",     // column|bar|line|pie|area
-                "title": "图表标题",
+                "title": "ChartTitle",
                 "categories": ["Q1","Q2"],
-                "series": [{"name":"实际","values":[100,200]}]
+                "series": [{"name":"Actual","values":[100,200]}]
             },
-            "table": {                // 表格数据
-                "headers": ["姓名","年龄"],
-                "rows": [["张三","25"]]
+            "table": {                // Table data
+                "headers": ["Name","Age"],
+                "rows": [["Alice","25"]]
             },
             "transition": "fade"      // none|fade|push|wipe|split|zoom
         }
@@ -791,12 +791,12 @@ def create_presentation(
     try:
         builder = PresentationBuilder(template_path=template_path, theme=theme)
     except Exception as e:
-        return f"错误：初始化演示文稿失败 - {e}"
+        return f"Error: demofailed - {e}"
 
     slide_list = []
     if slides:
         if isinstance(slides, list):
-            # 直接传了 Python 列表，不再序列化
+            #  Python list, column
             slide_list = slides
         elif isinstance(slides, str):
             try:
@@ -806,43 +806,43 @@ def create_presentation(
                     fixed = slides.replace('\n', '\\n').replace('\r', '')
                     slide_list = json.loads(fixed)
                 except json.JSONDecodeError as e:
-                    return f"错误：slides 参数 JSON 格式不正确 - {e}"
+                    return f"Error: slides parameter JSON Format - {e}"
         else:
-            return "错误：slides 参数必须是 JSON 字符串或 Python 列表"
+            return "Error: slides parameteryes JSON charactersor Python list"
 
     if not slide_list and not title:
-        return "错误：请提供演示标题或至少一张幻灯片"
+        return "Error: demoTitleorslidesSlides"
 
-    # 封面
+    # page
     if title:
         subtitle = ""
         if slide_list and isinstance(slide_list[0], dict):
             subtitle = slide_list[0].get("subtitle", "")
         builder.add_cover(title, subtitle)
 
-    # 内容页
+    # Contentpage
     for s in slide_list:
         try:
             builder.add_slide(s)
         except Exception as e:
-            return f"错误：第 {slide_list.index(s) + 1} 页生成失败 - {e}"
+            return f"Error: No. {slide_list.index(s) + 1} pagegeneratefailed - {e}"
 
     if not save_path:
         desktop = os.path.expanduser("~\\Desktop")
-        safe_title = title.replace("/", "_").replace("\\", "_") if title else "演示文稿"
+        safe_title = title.replace("/", "_").replace("\\", "_") if title else "demo"
         save_path = os.path.join(desktop, f"{safe_title}.pptx")
 
     try:
         builder.save(save_path)
     except Exception as e:
-        return f"错误：保存文件失败 - {e}"
+        return f"Error: SaveFilefailed - {e}"
 
     lines = [
-        f"演示文稿已生成！",
-        f"文件路径: {save_path}",
-        f"幻灯片数: {builder.slide_count}",
-        f"主题: {builder.theme['name']}",
+        f"demogenerate!",
+        f"File path: {save_path}",
+        f"Slidescount: {builder.slide_count}",
+        f"Subject: {builder.theme['name']}",
     ]
     if template_path:
-        lines.append(f"模板: {template_path}")
+        lines.append(f"template: {template_path}")
     return "\n".join(lines)

@@ -28,7 +28,7 @@ class ToolRegistry:
         self._cached_definitions = None
 
     def unregister_prefix(self, prefix: str) -> int:
-        """按名称前缀批量移除工具（用于单独重连某个 MCP 服务）。"""
+        """nameprefixTools( MCP service)."""
         if not prefix:
             return 0
         removed = [n for n in self._tools if n.startswith(prefix)]

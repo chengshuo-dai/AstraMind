@@ -23,7 +23,7 @@ def strip_think(text: str) -> str:
     Covers:
       1. Well-formed `<think>...</think>` and `<thought>...</thought>` blocks.
       2. Streaming prefixes where the block is never closed.
-      3. *Malformed* opening tags missing the `>` — e.g. `<think广场…`. The
+      3. *Malformed* opening tags missing the `>` — e.g. `<thinkplayground…`. The
          model sometimes emits the tag name directly followed by user-facing
          content with no delimiter; without this step the literal `<think`
          leaks into the rendered message.
@@ -50,7 +50,7 @@ def strip_think(text: str) -> str:
     # listing ASCII tag-name chars (letters, digits, `_`, `-`, `:`) plus
     # `>` / `/` — we can't use `\w` here because in Python's default
     # Unicode regex mode it matches CJK characters too, which would defeat
-    # the primary fix for `<think广场…` leaks.
+    # the primary fix for `<thinkplayground…` leaks.
     text = re.sub(r"<think(?![A-Za-z0-9_\-:>/])", "", text)
     text = re.sub(r"<thought(?![A-Za-z0-9_\-:>/])", "", text)
     # Edge-only orphan closing tags (start or end of text).

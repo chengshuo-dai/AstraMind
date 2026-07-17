@@ -1,6 +1,6 @@
 ---
 name: claude-api
-description: 构建、调试和优化 Claude API / Anthropic SDK 应用。支持 prompt 缓存、模型版本迁移和 Claude 特性调优（思考、工具使用、批处理、文件、记忆等）。
+description: , Debugand Claude API / Anthropic SDK .support prompt cache, modeland Claude (, ToolsUse, process, File, etc.).
 license: Complete terms in LICENSE.txt
 ---
 

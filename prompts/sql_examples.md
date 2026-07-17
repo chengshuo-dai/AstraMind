@@ -1,133 +1,119 @@
-# SQL 分析模板 — 对账 / 数据比对 / 差异分析
+# SQL Analysis Templates - Reconciliation and Difference Analysis
 
-写复杂 SQL 前先看这里，复制模板改表名和字段即可。
+Use these examples when writing SQL for reconciliation, data comparison, exception detection, and summary reporting. Replace table and column names with the actual schema before executing.
 
-## 1. 两表对账（标准模式）
+## 1. Two-System Reconciliation
 
-**场景**：A 系统与 B 系统按 ID 比对，找出缺失和金额不一致
+Compare system A and system B by ID, then flag missing records and amount differences.
 
 ```sql
 SELECT
   COALESCE(a.id, b.id) AS id,
-  a.amount AS sys_a_amount,
-  b.amount AS sys_b_amount,
+  a.amount AS system_a_amount,
+  b.amount AS system_b_amount,
   CASE
-    WHEN a.id IS NULL THEN 'B系统缺失'
-    WHEN b.id IS NULL THEN 'A系统缺失'
-    WHEN a.amount != b.amount THEN '金额不一致'
-    ELSE '一致'
-  END AS 比对结果,
-  COALESCE(a.amount, 0) - COALESCE(b.amount, 0) AS 差异金额
+    WHEN a.id IS NULL THEN 'missing_in_system_a'
+    WHEN b.id IS NULL THEN 'missing_in_system_b'
+    WHEN a.amount != b.amount THEN 'amount_mismatch'
+    ELSE 'matched'
+  END AS comparison_result,
+  COALESCE(a.amount, 0) - COALESCE(b.amount, 0) AS amount_difference
 FROM system_a a
-FULL OUTER JOIN system_b b ON a.id = b.id
+FULL JOIN system_b b ON a.id = b.id
 WHERE a.id IS NULL OR b.id IS NULL OR a.amount != b.amount
-ORDER BY ABS(COALESCE(a.amount, 0) - COALESCE(b.amount, 0)) DESC
+ORDER BY ABS(COALESCE(a.amount, 0) - COALESCE(b.amount, 0)) DESC;
 ```
 
-## 2. 三表对账（ERP × 银行 × 第三方）
+## 2. Three-System Reconciliation
 
-**场景**：三套系统数据比对，标记缺失方和金额差异
+Normalize IDs from ERP, bank, and third-party sources before comparing amounts.
 
 ```sql
--- 第一步：提取关键字段，统一ID格式
--- 银行流水摘要"销售收入X"→ 序号X
--- ERP订单号"ORD-202600XX" → 序号XX
-
--- 银行提取序号
-SELECT CAST(regexp_extract(摘要, '\d+', 0) AS INTEGER) AS seq, *
-FROM bank
-WHERE 摘要 LIKE '销售收入%'
-
--- ERP提取序号  
-SELECT CAST(substr(订单号, -2) AS INTEGER) AS seq, *
-FROM erp
-
--- 第二步：ERP vs 银行 FULL JOIN
-WITH erp_seq AS (
-  SELECT *, CAST(substr(订单号, -2) AS INTEGER) AS seq FROM erp
+WITH erp_norm AS (
+  SELECT *, CAST(substr(order_id, -2) AS INTEGER) AS seq FROM erp
 ),
-bank_sales AS (
-  SELECT *, CAST(regexp_extract(摘要, '\d+', 0) AS INTEGER) AS seq
-  FROM bank WHERE 摘要 LIKE '销售收入%'
+bank_norm AS (
+  SELECT *, CAST(regexp_extract(description, '\d+', 0) AS INTEGER) AS seq
+  FROM bank
+  WHERE description LIKE 'Sales income%'
 )
 SELECT
-  COALESCE(e.seq, b.seq) AS 序号,
-  e.订单号, e.客户名, e.金额 AS ERP金额, e.支付方式,
-  b.收入金额 AS 银行金额, b.交易日期 AS 银行日期,
+  COALESCE(e.seq, b.seq) AS sequence_id,
+  e.order_id,
+  e.customer_name,
+  e.amount AS erp_amount,
+  e.payment_method,
+  b.income_amount AS bank_amount,
+  b.transaction_date AS bank_date,
   CASE
-    WHEN e.订单号 IS NULL THEN 'ERP缺失'
-    WHEN b.收入金额 IS NULL THEN '银行缺失'
-    WHEN e.金额 != b.收入金额 THEN '金额不一致'
-    ELSE '一致'
-  END AS 比对结果,
-  COALESCE(e.金额, 0) - COALESCE(b.收入金额, 0) AS 差异金额
-FROM erp_seq e
-FULL OUTER JOIN bank_sales b ON e.seq = b.seq
-WHERE e.订单号 IS NULL OR b.收入金额 IS NULL OR e.金额 != b.收入金额
-ORDER BY ABS(COALESCE(e.金额, 0) - COALESCE(b.收入金额, 0)) DESC
+    WHEN e.order_id IS NULL THEN 'missing_in_erp'
+    WHEN b.income_amount IS NULL THEN 'missing_in_bank'
+    WHEN e.amount != b.income_amount THEN 'amount_mismatch'
+    ELSE 'matched'
+  END AS comparison_result,
+  COALESCE(e.amount, 0) - COALESCE(b.income_amount, 0) AS amount_difference
+FROM erp_norm e
+FULL JOIN bank_norm b ON e.seq = b.seq
+WHERE e.order_id IS NULL OR b.income_amount IS NULL OR e.amount != b.income_amount
+ORDER BY ABS(COALESCE(e.amount, 0) - COALESCE(b.income_amount, 0)) DESC;
 ```
 
-## 3. 分类汇总统计
-
-**场景**：按差异类型分组统计数量和金额
+## 3. Difference Summary
 
 ```sql
 SELECT
-  比对结果,
-  COUNT(*) AS 笔数,
-  ROUND(SUM(ABS(差异金额)), 2) AS 涉及总金额
-FROM (上面的对账SQL) AS diff
-GROUP BY 比对结果
-ORDER BY 涉及总金额 DESC
+  comparison_result,
+  COUNT(*) AS record_count,
+  ROUND(SUM(ABS(amount_difference)), 2) AS total_absolute_difference
+FROM reconciliation_result
+GROUP BY comparison_result
+ORDER BY total_absolute_difference DESC;
 ```
 
-## 4. 支付方式调节表
-
-**场景**：按支付方式汇总两系统差异
+## 4. Payment-Method Reconciliation
 
 ```sql
 SELECT
-  支付方式,
-  COUNT(*) AS 订单数,
-  ROUND(SUM(ERP金额), 2) AS ERP合计,
-  ROUND(SUM(COALESCE(银行金额, 0)), 2) AS 银行合计,
-  ROUND(SUM(差异金额), 2) AS 总差异
-FROM (上面的对账SQL) AS diff
-GROUP BY 支付方式
-ORDER BY 总差异 DESC
+  payment_method,
+  COUNT(*) AS order_count,
+  ROUND(SUM(erp_amount), 2) AS erp_total,
+  ROUND(SUM(COALESCE(bank_amount, 0)), 2) AS bank_total,
+  ROUND(SUM(amount_difference), 2) AS total_difference
+FROM reconciliation_result
+GROUP BY payment_method
+ORDER BY total_difference DESC;
 ```
 
-## 5. 第三方支付手续费对账
-
-**场景**：核对第三方支付的金额、手续费、实收金额三者关系
+## 5. Third-Party Fee Check
 
 ```sql
 SELECT
-  商户订单号, 金额, 手续费, 实收金额,
-  ROUND(金额 - 手续费, 2) AS 应有实收,
-  ROUND(实收金额 - (金额 - 手续费), 2) AS 差异
-FROM third_pay
-WHERE 状态 = '成功'
-  AND ROUND(实收金额 - (金额 - 手续费), 2) != 0
+  merchant_order_id,
+  amount,
+  fee,
+  net_received,
+  ROUND(amount - fee, 2) AS expected_net_received,
+  ROUND(net_received - (amount - fee), 2) AS difference
+FROM third_party_payments
+WHERE status = 'success'
+  AND ROUND(net_received - (amount - fee), 2) != 0;
 ```
 
-## 6. DuckDB 实用技巧
+## 6. DuckDB Tips
 
 ```sql
--- 读取 CSV（已通过 mcp_quack_load_csv 加载，直接用表名）
+-- Extract digits from text.
+SELECT regexp_extract('Sales income123', '\d+', 0);
 
--- 字符串提取数字
-SELECT regexp_extract('销售收入123', '\d+', 0)  -- 返回 '123'
+-- Take the last two characters.
+SELECT substr('ORD-20260001', -2);
 
--- 取字符串末尾 N 位
-SELECT substr('ORD-20260001', -2)  -- 返回 '01'
+-- Convert text to an integer.
+SELECT CAST('123' AS INTEGER);
 
--- 类型转换
-SELECT CAST('123' AS INTEGER)     -- 返回 123
-
--- 金额保留两位小数
-SELECT ROUND(1234.5678, 2)        -- 返回 1234.57
-
--- NULL 处理
-SELECT COALESCE(NULL, 0)          -- 返回 0
+-- Count records by category.
+SELECT category, COUNT(*) AS record_count
+FROM input_table
+GROUP BY category
+ORDER BY record_count DESC;
 ```

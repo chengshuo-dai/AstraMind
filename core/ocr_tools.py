@@ -1,4 +1,4 @@
-"""OCR 文字识别工具 —— 图片/PDF 文字提取，支持中文"""
+"""OCR OCRTools —— Image/PDF text extraction, supportChinese"""
 
 import os
 import tempfile
@@ -8,12 +8,12 @@ from core.tools import register_tool
 
 
 def _get_ocr_engine():
-    """获取 OCR 引擎实例（延迟初始化 + 缓存）"""
+    """get OCR engine instance(lazy initialization + cache)"""
     global _ocr_cache
     if hasattr(_get_ocr_engine, "cache"):
         return _get_ocr_engine.cache
 
-    # 优先尝试 easyocr
+    # prefertry easyocr
     reader = None
     engine_name = ""
     try:
@@ -26,7 +26,7 @@ def _get_ocr_engine():
     if reader is None:
         try:
             import pytesseract
-            # 测试 tesseract 是否可用
+            # test whether tesseract is available
             pytesseract.get_tesseract_version()
             reader = pytesseract
             engine_name = "tesseract"
@@ -41,18 +41,18 @@ def _get_ocr_engine():
 
 
 def _ocr_with_easyocr(reader, image_path: str, lang: str) -> str:
-    """使用 easyocr 识别图片文字（用 PIL 读取以支持中文路径）"""
+    """Use easyocr recognize image text( PIL ReadsupportChinesePath)"""
     try:
         from PIL import Image
         import numpy as np
         img = Image.open(image_path).convert("RGB")
         img_np = np.array(img)
     except Exception as e:
-        return f"读取图片失败: {str(e)[:100]}"
+        return f"ReadImagefailed: {str(e)[:100]}"
 
     results = reader.readtext(img_np)
     if not results:
-        return "未识别到文字"
+        return "No text recognized"
 
     lines = []
     for bbox, text, confidence in results:
@@ -61,12 +61,12 @@ def _ocr_with_easyocr(reader, image_path: str, lang: str) -> str:
 
 
 def _ocr_with_tesseract(pytesseract_mod, image_path: str, lang: str) -> str:
-    """使用 pytesseract 识别图片文字"""
+    """Use pytesseract recognize image text"""
     try:
         from PIL import Image
         img = Image.open(image_path)
 
-        # Tesseract 语言代码映射
+        # Tesseract Languagecode mapping
         lang_map = {
             "ch_sim": "chi_sim",
             "ch_tra": "chi_tra",
@@ -74,13 +74,13 @@ def _ocr_with_tesseract(pytesseract_mod, image_path: str, lang: str) -> str:
             "jpn": "jpn",
             "kor": "kor",
         }
-        # 解析 lang 参数，如 "ch_sim+eng" -> "chi_sim+eng"
+        # Parse lang parameter, such as "ch_sim+eng" -> "chi_sim+eng"
         tesseract_lang = "+".join(lang_map.get(l, l) for l in lang.split("+"))
 
         text = pytesseract_mod.image_to_string(img, lang=tesseract_lang)
-        return text.strip() or "未识别到文字"
+        return text.strip() or "No text recognized"
     except Exception as e:
-        return f"Tesseract 识别失败: {str(e)[:200]}"
+        return f"Tesseract recognition failed: {str(e)[:200]}"
 
 
 SUPPORTED_IMAGE_EXT = {".png", ".jpg", ".jpeg", ".bmp", ".tiff", ".tif", ".webp"}
@@ -92,45 +92,45 @@ def _is_supported_image(path: str) -> bool:
 
 
 # ═══════════════════════════════════════════════════════════════
-# 工具：OCR 识别单张图片
+# Tools: OCR recognize one image
 # ═══════════════════════════════════════════════════════════════
 
 @register_tool(
     name="ocr_image",
-    description="识别图片中的文字（OCR），支持中文和英文，支持 PNG/JPG/BMP/TIFF/WEBP 格式",
+    description="recognize text in an image(OCR), supportChineseandEnglish, support PNG/JPG/BMP/TIFF/WEBP Format",
     parameters={
-        "path": {"type": "string", "description": "图片文件完整路径（也支持 image_path 参数名）"},
-        "image_path": {"type": "string", "description": "图片文件完整路径（path 的别名）"},
+        "path": {"type": "string", "description": "ImageFull file path(also supports image_path parameter name)"},
+        "image_path": {"type": "string", "description": "ImageFull file path (alias for path)"},
         "lang": {
             "type": "string",
-            "description": "识别语言，ch_sim=简体中文, eng=英文, 用+连接，默认 ch_sim+eng",
+            "description": "recognition language, ch_sim=Simplified Chinese, eng=English, +connection,  ch_sim+eng",
         },
     },
     category="utility",
     timeout=60,
 )
 def ocr_image(path: str = "", image_path: str = "", lang: str = "ch_sim+eng") -> str:
-    # 兼容两种参数名
+    # parameter name
     if image_path and not path:
         path = image_path
     if not path:
-        return "错误：请提供图片路径（参数名 path 或 image_path）"
+        return "Error: provide an image path(parameter name path or image_path)"
     from core.path_policy import check_path
     path, err = check_path(path, must_exist=True, must_be_file=True)
     if err:
         return err
     if not os.path.isfile(path):
-        return f"错误：文件不存在「{path}」"
+        return f"Error: file does not exist'{path}'"
     if not _is_supported_image(path):
         ext = os.path.splitext(path)[1]
-        return f"错误：不支持的图片格式「{ext}」，支持 {', '.join(sorted(SUPPORTED_IMAGE_EXT))}"
+        return f"Error: unsupported image format'{ext}', support {', '.join(sorted(SUPPORTED_IMAGE_EXT))}"
 
     reader, engine_name = _get_ocr_engine()
     if reader is None:
         return (
-            "错误：未安装 OCR 引擎。请安装以下之一：\n"
-            "  1. easyocr（推荐）: pip install easyocr\n"
-            "  2. pytesseract: pip install pytesseract（需额外安装 Tesseract-OCR 系统程序）"
+            "Error: OCR engine is not installed. Install one of these:\n"
+            "  1. easyocr(recommended): pip install easyocr\n"
+            "  2. pytesseract: pip install pytesseract(requires the Tesseract-OCR system package)"
         )
 
     try:
@@ -139,38 +139,38 @@ def ocr_image(path: str = "", image_path: str = "", lang: str = "ch_sim+eng") ->
         elif engine_name == "tesseract":
             text = _ocr_with_tesseract(reader, path, lang)
         else:
-            text = "未知 OCR 引擎"
+            text = "Unknown OCR engine"
 
         size = os.path.getsize(path)
         size_str = _format_size(size)
         return (
-            f"📄 OCR 识别结果\n"
-            f"文件: {os.path.basename(path)} ({size_str})\n"
-            f"引擎: {engine_name} | 语言: {lang}\n"
+            f"📄 OCR recognition result\n"
+            f"File: {os.path.basename(path)} ({size_str})\n"
+            f"engine: {engine_name} | Language: {lang}\n"
             f"{'─' * 40}\n"
             f"{text}"
         )
     except Exception as e:
-        return f"OCR 识别出错: {str(e)[:300]}"
+        return f"OCR recognition error: {str(e)[:300]}"
 
 
 # ═══════════════════════════════════════════════════════════════
-# 工具：OCR 识别 PDF
+# Tools: OCR recognize PDF
 # ═══════════════════════════════════════════════════════════════
 
 @register_tool(
     name="ocr_pdf",
-    description="对 PDF 文件进行 OCR 文字识别（将 PDF 页面转为图片后识别文字）",
+    description=" PDF Filerun OCR OCR(convert PDF pages to imagesrecognize text)",
     parameters={
-        "path": {"type": "string", "description": "PDF 文件完整路径"},
-        "image_path": {"type": "string", "description": "PDF 文件完整路径（path 的别名）"},
+        "path": {"type": "string", "description": "PDF Full file path"},
+        "image_path": {"type": "string", "description": "PDF Full file path (alias for path)"},
         "lang": {
             "type": "string",
-            "description": "识别语言，默认 ch_sim+eng",
+            "description": "OCR language, default ch_sim+eng",
         },
         "pages": {
             "type": "string",
-            "description": "要识别的页码范围，如 1-5 或 1,3,5，默认全部",
+            "description": "page range to recognize, such as 1-5 or 1,3,5, Default all",
         },
     },
     category="utility",
@@ -180,22 +180,22 @@ def ocr_pdf(path: str = "", image_path: str = "", lang: str = "ch_sim+eng", page
     if image_path and not path:
         path = image_path
     if not path:
-        return "错误：请提供 PDF 路径（参数名 path 或 image_path）"
+        return "Error: provide a PDF path(parameter name path or image_path)"
     from core.path_policy import check_path
     path, err = check_path(path, must_exist=True, must_be_file=True)
     if err:
         return err
     if not os.path.isfile(path):
-        return f"错误：文件不存在「{path}」"
+        return f"Error: file does not exist'{path}'"
     if os.path.splitext(path)[1].lower() != ".pdf":
-        return "错误：仅支持 PDF 文件"
+        return "Error: PDF files only"
 
     reader, engine_name = _get_ocr_engine()
     if reader is None:
-        return "错误：未安装 OCR 引擎（easyocr 或 pytesseract）"
+        return "Error: OCR engine is not installed (easyocr or pytesseract)"
 
     try:
-        # 将 PDF 页面转为图片
+        # convert PDF pages to images
         from pypdf import PdfReader
         pdf = PdfReader(path)
 
@@ -204,24 +204,24 @@ def ocr_pdf(path: str = "", image_path: str = "", lang: str = "ch_sim+eng", page
 
         results = []
         for page_num in page_range:
-            # 使用 pdfplumber 或 pypdfium2 渲染页面为图片
+            # Use pdfplumber or pypdfium2 render page as image
             page_text = _ocr_pdf_page(path, page_num, reader, engine_name, lang)
-            results.append(f"── 第 {page_num}/{total_pages} 页 ──\n{page_text}")
+            results.append(f"── No. {page_num}/{total_pages} page ──\n{page_text}")
 
         summary = (
-            f"📄 PDF OCR 识别完成\n"
-            f"文件: {os.path.basename(path)} (共 {total_pages} 页)\n"
-            f"引擎: {engine_name} | 识别: {len(page_range)} 页\n"
+            f"📄 PDF OCR recognition completed\n"
+            f"File: {os.path.basename(path)} (total {total_pages} page)\n"
+            f"engine: {engine_name} | : {len(page_range)} page\n"
             f"{'═' * 40}\n"
         )
         return summary + "\n\n".join(results)
 
     except Exception as e:
-        return f"PDF OCR 出错: {str(e)[:300]}"
+        return f"PDF OCR Error: {str(e)[:300]}"
 
 
 def _parse_page_range(page_str: str, total: int) -> list[int]:
-    """解析页码范围，返回 1-based 页码列表"""
+    """Parsepage number, Return 1-based page numberlist"""
     if not page_str:
         return list(range(1, total + 1))
 
@@ -240,16 +240,16 @@ def _parse_page_range(page_str: str, total: int) -> list[int]:
 
 
 def _ocr_pdf_page(pdf_path: str, page_num: int, reader, engine_name: str, lang: str) -> str:
-    """将 PDF 指定页转为图片后进行 OCR"""
+    """ PDF specified pageImagerun OCR"""
     try:
-        # 用 pypdfium2 渲染页面为高分辨率图片
+        #  pypdfium2 pagehigh-resolution image
         import pypdfium2 as pdfium
         pdf_doc = pdfium.PdfDocument(pdf_path)
         page = pdf_doc[page_num - 1]
-        bitmap = page.render(scale=2)  # 2x 提高识别率
+        bitmap = page.render(scale=2)  # 2x improve recognition accuracy
         pil_image = bitmap.to_pil()
 
-        # 保存为临时文件
+        # Saveas a temporary file
         with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as f:
             tmp_path = f.name
             pil_image.save(tmp_path, format="PNG")
@@ -266,27 +266,27 @@ def _ocr_pdf_page(pdf_path: str, page_num: int, reader, engine_name: str, lang: 
             except OSError:
                 pass
     except ImportError:
-        return "(需要 pypdfium2 库: pip install pypdfium2)"
+        return "(pypdfium2 is required: pip install pypdfium2)"
     except Exception as e:
-        return f"(第 {page_num} 页识别失败: {str(e)[:100]})"
+        return f"(No. {page_num} pagerecognition failed: {str(e)[:100]})"
 
 
 # ═══════════════════════════════════════════════════════════════
-# 工具：批量 OCR 识别
+# Tools: batch OCR
 # ═══════════════════════════════════════════════════════════════
 
 @register_tool(
     name="ocr_batch",
-    description="批量识别文件夹中所有图片的文字（OCR），支持 PNG/JPG/BMP/TIFF",
+    description="batch-recognize text in folder images(OCR), support PNG/JPG/BMP/TIFF",
     parameters={
-        "directory": {"type": "string", "description": "要扫描的文件夹路径"},
+        "directory": {"type": "string", "description": "Folder path to scan"},
         "lang": {
             "type": "string",
-            "description": "识别语言，默认 ch_sim+eng",
+            "description": "OCR language, default ch_sim+eng",
         },
         "recursive": {
             "type": "boolean",
-            "description": "是否递归扫描子文件夹，默认 false",
+            "description": "Whether to scan subfolders recursively, default false",
         },
     },
     category="utility",
@@ -295,13 +295,13 @@ def _ocr_pdf_page(pdf_path: str, page_num: int, reader, engine_name: str, lang: 
 def ocr_batch(directory: str, lang: str = "ch_sim+eng", recursive: bool = False) -> str:
     directory = os.path.abspath(directory)
     if not os.path.isdir(directory):
-        return f"错误：文件夹不存在「{directory}」"
+        return f"Error: folder does not exist'{directory}'"
 
     reader, engine_name = _get_ocr_engine()
     if reader is None:
-        return "错误：未安装 OCR 引擎（easyocr 或 pytesseract）"
+        return "Error: OCR engine is not installed (easyocr or pytesseract)"
 
-    # 收集所有图片文件
+    # collect all image files
     image_files = []
     if recursive:
         for root, dirs, files in os.walk(directory):
@@ -316,7 +316,7 @@ def ocr_batch(directory: str, lang: str = "ch_sim+eng", recursive: bool = False)
 
     if not image_files:
         supported = ", ".join(sorted(SUPPORTED_IMAGE_EXT))
-        return f"在「{directory}」中未找到支持的图片文件（{supported}）"
+        return f"in'{directory}'no supported image files found in({supported})"
 
     image_files.sort()
     results = []
@@ -328,17 +328,17 @@ def ocr_batch(directory: str, lang: str = "ch_sim+eng", recursive: bool = False)
             text = _ocr_with_easyocr(reader, img_path, lang) if engine_name == "easyocr" \
                 else _ocr_with_tesseract(reader, img_path, lang)
             char_count = len(text.strip())
-            results.append(f"  ✅ {os.path.basename(img_path)} ({char_count} 字符)")
+            results.append(f"  ✅ {os.path.basename(img_path)} ({char_count} characters)")
             success += 1
         except Exception as e:
             results.append(f"  ❌ {os.path.basename(img_path)}: {str(e)[:60]}")
             failed += 1
 
     header = (
-        f"📄 批量 OCR 识别结果\n"
-        f"扫描目录: {directory}\n"
-        f"引擎: {engine_name} | 语言: {lang}\n"
-        f"总计: {len(image_files)} 文件 | 成功: {success} | 失败: {failed}\n"
+        f"📄 batch OCRResult\n"
+        f"Scan directory: {directory}\n"
+        f"engine: {engine_name} | Language: {lang}\n"
+        f"Grand total: {len(image_files)} File | Success: {success} | failed: {failed}\n"
         f"{'─' * 40}\n"
     )
     return header + "\n".join(results)

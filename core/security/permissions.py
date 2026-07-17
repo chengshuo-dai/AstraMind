@@ -1,11 +1,11 @@
-"""按账号角色限制 Agent 工具与文件路径（对话 / 工具调用）。"""
+"""role Agent ToolsFile path(Chat / Tool call)."""
 
 from __future__ import annotations
 
 from core.security.context import get_request_context
 from core.security.users import CurrentUser
 
-# 写入/删除/执行类工具（只读账号禁止）
+# Write/Delete/ExecutecategoryTools(Read-only)
 WRITE_TOOL_NAMES = frozenset({
     "write_file",
     "edit_file",
@@ -35,7 +35,7 @@ WRITE_TOOL_PREFIXES = (
     "mcp_engineer-your-data_export_",
 )
 
-# 只读账号仍可使用（查询/读文件/知识库检索等）
+# Read-onlyUse(Query/File/Knowledge Retrievaletc.)
 READONLY_EXTRA_ALLOWED = frozenset({
     "selfcheck_run",
     "verify_output",
@@ -59,7 +59,7 @@ READONLY_EXTRA_ALLOWED = frozenset({
 
 
 def resolve_current_user() -> CurrentUser | None:
-    """从请求上下文解析当前登录用户。"""
+    """ParsefirstSign inUser."""
     ctx = get_request_context()
     if not ctx.user_id or ctx.user_id in ("anonymous", "localhost", "service"):
         return None
@@ -122,10 +122,10 @@ def role_permission_hint(user: CurrentUser | None) -> str:
     if not user:
         return ""
     if user.is_admin:
-        return "当前为管理员：可使用全部工具并访问工作区内所有路径。"
+        return "firstAdministrator: UseallToolsaccessWorkspacePath."
     if user.role == "readonly":
         return (
-            "当前为只读账号：仅可查询/读取，不可创建、修改、删除文件或执行写入类工具；"
-            "文件路径仅限「共享文件」与「我的文件」。"
+            "firstRead-only: Query/Read, , , Delete fileorExecuteWritecategoryTools; "
+            "File path'Shared Files''My Files'."
         )
-    return "当前为成员账号：可读写共享目录与个人目录，不可访问其他用户私人文件夹。"
+    return "firstMember: total, accessOtherUserFolder."

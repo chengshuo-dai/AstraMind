@@ -5,11 +5,11 @@ from typing import Generator, Optional
 import requests
 from core.logger import setup_logger
 
-logger = setup_logger("keji.models")
+logger = setup_logger("astramind.models")
 
 
 class BaseModelAdapter(ABC):
-    """模型适配器基类，定义统一接口"""
+    """model adapter base class, unified interface"""
 
     def __init__(self, config: dict):
         self.config = config
@@ -17,16 +17,16 @@ class BaseModelAdapter(ABC):
 
     @abstractmethod
     def chat(self, messages: list[dict], **kwargs) -> str:
-        """非流式对话，返回完整回复"""
+        """non-streaming chat, Returnreply"""
         ...
 
     @abstractmethod
     def chat_stream(self, messages: list[dict], **kwargs) -> Generator[str, None, None]:
-        """流式对话，逐 token yield"""
+        """streaming chat, yield token by token"""
         ...
 
     def _retry(self, func, max_retries: int = 2):
-        """带重试的请求"""
+        """request with retry"""
         last_error = None
         for attempt in range(max_retries + 1):
             try:
@@ -39,7 +39,7 @@ class BaseModelAdapter(ABC):
 
 
 class OllamaAdapter(BaseModelAdapter):
-    """Ollama 本地模型适配器"""
+    """Ollama local model adapter"""
 
     def __init__(self, config: dict):
         super().__init__(config)
@@ -100,7 +100,7 @@ class OllamaAdapter(BaseModelAdapter):
 
 
 class OpenAIAdapter(BaseModelAdapter):
-    """OpenAI 兼容 API 适配器（支持 GPT / 国产大模型 / DeepSeek 等）"""
+    """OpenAI  API adapter(support GPT / domestic model provider / DeepSeek etc.)"""
 
     def __init__(self, config: dict):
         super().__init__(config)
@@ -170,7 +170,7 @@ class OpenAIAdapter(BaseModelAdapter):
 
 
 class ModelRouter:
-    """模型路由器：根据配置自动选择适配器"""
+    """model router: select adapter from configuration"""
 
     _adapters = {
         "ollama": OllamaAdapter,
@@ -187,13 +187,13 @@ class ModelRouter:
                 self.adapters[name] = adapter_cls(models_config[name])
 
     def get(self, name: Optional[str] = None) -> BaseModelAdapter:
-        """获取指定模型适配器，不指定则用默认"""
+        """get specified model adapter, use default if unspecified"""
         target = name or self.default
         if target not in self.adapters:
-            raise ValueError(f"未知模型: {target}，可用: {list(self.adapters)}")
+            raise ValueError(f"Unknownmodel: {target}, available: {list(self.adapters)}")
         return self.adapters[target]
 
     @classmethod
     def register_adapter(cls, name: str, adapter_cls):
-        """注册自定义适配器"""
+        """register custom adapter"""
         cls._adapters[name] = adapter_cls

@@ -7,7 +7,7 @@ from typing import Optional
 import yaml
 
 
-# 支持的文档类型（覆盖企业常见格式）
+# supportDocumentType(Format)
 SUPPORTED_EXTENSIONS = {
     ".txt", ".md", ".py", ".js", ".ts", ".java", ".cpp", ".h", ".c",
     ".json", ".yaml", ".yml", ".xml", ".html", ".htm", ".css",
@@ -23,7 +23,7 @@ TEXT_EXTENSIONS = {
     ".php", ".sql", ".sh", ".bat", ".ps1", ".rtf", ".eml",
 }
 
-# 文档分类映射
+# Documentcategory map
 CATEGORY_MAP = {
     ".txt": "text", ".md": "document", ".pdf": "document",
     ".docx": "document", ".xlsx": "spreadsheet", ".xls": "spreadsheet",
@@ -38,19 +38,19 @@ CATEGORY_MAP = {
 
 
 def get_file_type(file_path: str) -> str:
-    """获取文件类型（小写扩展名）"""
+    """FileType(name)"""
     _, ext = os.path.splitext(file_path)
     return ext.lower()
 
 
 def get_doc_category(file_path: str) -> str:
-    """获取文档分类"""
+    """Documentcategory"""
     ext = get_file_type(file_path)
     return CATEGORY_MAP.get(ext, "other")
 
 
 def is_supported(file_path: str) -> bool:
-    """检查文件是否支持解析"""
+    """checkFileyesnosupportParse"""
     ext = get_file_type(file_path)
     return ext in SUPPORTED_EXTENSIONS
 
@@ -61,11 +61,11 @@ def is_text_file(file_path: str) -> bool:
 
 
 def parse_document(file_path: str, extract_tables: bool = True) -> Optional[str]:
-    """解析文档，返回文本内容
+    """ParseDocument, ReturntextContent
 
     Args:
-        file_path: 文件路径
-        extract_tables: 是否提取表格（PDF专用）
+        file_path: File path
+        extract_tables: yesnoextractTable(PDF)
     """
     ext = get_file_type(file_path)
 
@@ -88,15 +88,15 @@ def parse_document(file_path: str, extract_tables: bool = True) -> Optional[str]
 
 
 def _parse_text_file(file_path: str) -> Optional[str]:
-    """解析纯文本文件（自动检测编码）"""
-    # 用 chardet 检测编码
+    """ParsetextFile(check)"""
+    #  chardet check
     try:
         import chardet
         with open(file_path, "rb") as f:
             raw = f.read(10000)
         detected = chardet.detect(raw)
         encoding = detected.get("encoding", "utf-8")
-        # chardet 有时会检测出 ISO-8859-1，用 utf-8 再试
+        # chardet check ISO-8859-1,  utf-8 
         if encoding and encoding.lower() in ("ascii", "iso-8859-1", "windows-1252"):
             encoding = "utf-8"
     except ImportError:
@@ -117,10 +117,10 @@ def _parse_text_file(file_path: str) -> Optional[str]:
 
 
 def _parse_pdf(file_path: str, extract_tables: bool = True) -> Optional[str]:
-    """解析 PDF 文件（含表格提取、元数据）"""
+    """Parse PDF File(includingTableextract, data)"""
     parts = []
 
-    # 提取元数据
+    # extractdata
     try:
         from pypdf import PdfReader as PdfMetaReader
         reader = PdfMetaReader(file_path)
@@ -128,13 +128,13 @@ def _parse_pdf(file_path: str, extract_tables: bool = True) -> Optional[str]:
         if meta:
             meta_lines = []
             if meta.title:
-                meta_lines.append(f"标题: {meta.title}")
+                meta_lines.append(f"Title: {meta.title}")
             if meta.author:
-                meta_lines.append(f"作者: {meta.author}")
+                meta_lines.append(f": {meta.author}")
             if meta.subject:
-                meta_lines.append(f"主题: {meta.subject}")
+                meta_lines.append(f"Subject: {meta.subject}")
             if meta_lines:
-                parts.append("=== 文档信息 ===")
+                parts.append("=== Documentinformation ===")
                 parts.extend(meta_lines)
                 parts.append("")
     except ImportError:
@@ -146,28 +146,28 @@ def _parse_pdf(file_path: str, extract_tables: bool = True) -> Optional[str]:
         import pdfplumber
 
         with pdfplumber.open(file_path) as pdf:
-            parts.append(f"=== 共 {len(pdf.pages)} 页 ===")
+            parts.append(f"=== total {len(pdf.pages)} page ===")
             for i, page in enumerate(pdf.pages, 1):
                 page_text = []
-                # 文本
+                # text
                 text = page.extract_text()
                 if text and text.strip():
                     page_text.append(text)
 
-                # 表格（结构化输出）
+                # Table(Output)
                 if extract_tables:
                     tables = page.extract_tables()
                     for j, table in enumerate(tables):
                         if table and len(table) > 0:
-                            page_text.append(f"\n--- 表格 {j + 1} ---")
+                            page_text.append(f"\n--- Table {j + 1} ---")
                             for row in table:
-                                # 过滤空行
+                                # emptyrow
                                 clean = [c.strip() if c else "" for c in row]
                                 if any(clean):
                                     page_text.append(" | ".join(clean))
 
                 if page_text:
-                    parts.append(f"\n--- 第 {i} 页 ---")
+                    parts.append(f"\n--- No. {i} page ---")
                     parts.extend(page_text)
 
             result = "\n".join(parts)
@@ -175,9 +175,9 @@ def _parse_pdf(file_path: str, extract_tables: bool = True) -> Optional[str]:
     except ImportError:
         pass
     except Exception as e:
-        parts.append(f"[PDF解析部分失败: {e}]")
+        parts.append(f"[PDFParsefailed: {e}]")
 
-    # 回退到 PyPDF2
+    # fallback PyPDF2
     try:
         from PyPDF2 import PdfReader
         reader = PdfReader(file_path)
@@ -197,7 +197,7 @@ def _parse_pdf(file_path: str, extract_tables: bool = True) -> Optional[str]:
 
 
 def _parse_docx(file_path: str) -> Optional[str]:
-    """解析 Word 文档"""
+    """Parse Word Document"""
     try:
         from docx import Document
 
@@ -208,7 +208,7 @@ def _parse_docx(file_path: str) -> Optional[str]:
             if text:
                 paragraphs.append(text)
 
-        # 也提取表格内容
+        # extractTableContent
         for table in doc.tables:
             for row in table.rows:
                 cells = [cell.text.strip() for cell in row.cells]
@@ -220,7 +220,7 @@ def _parse_docx(file_path: str) -> Optional[str]:
 
 
 def _parse_xlsx(file_path: str) -> Optional[str]:
-    """解析 Excel 文件"""
+    """Parse Excel File"""
     try:
         from openpyxl import load_workbook
 
@@ -228,7 +228,7 @@ def _parse_xlsx(file_path: str) -> Optional[str]:
         rows = []
         for sheet_name in wb.sheetnames:
             ws = wb[sheet_name]
-            rows.append(f"=== 工作表: {sheet_name} ===")
+            rows.append(f"=== worksheet: {sheet_name} ===")
             for row in ws.iter_rows(values_only=True):
                 cells = [str(c) if c is not None else "" for c in row]
                 line = "\t".join(cells)
@@ -240,83 +240,83 @@ def _parse_xlsx(file_path: str) -> Optional[str]:
 
 
 def _parse_xls(file_path: str) -> Optional[str]:
-    """解析旧版 Excel (.xls) 文件"""
+    """Parselegacy Excel (.xls) File"""
     try:
         import pandas as pd
         sheets = pd.read_excel(file_path, sheet_name=None)
         rows = []
         for name, df in sheets.items():
-            rows.append(f"=== 工作表: {name} ===")
+            rows.append(f"=== worksheet: {name} ===")
             rows.append(df.to_string(index=False))
         return "\n".join(rows)
     except ImportError:
-        return f"[错误: 需要安装 pandas 来解析 .xls 文件]"
+        return f"[Error:  pandas Parse .xls File]"
     except Exception:
         return None
 
 
 def _parse_pptx(file_path: str) -> Optional[str]:
-    """解析 PowerPoint 文件"""
+    """Parse PowerPoint File"""
     try:
         from pptx import Presentation
         from pptx.util import Inches, Pt
 
         prs = Presentation(file_path)
-        parts = [f"=== 共 {len(prs.slides)} 张幻灯片 ==="]
+        parts = [f"=== total {len(prs.slides)} slidesSlides ==="]
 
         for i, slide in enumerate(prs.slides, 1):
-            slide_parts = [f"\n--- 幻灯片 {i} ---"]
+            slide_parts = [f"\n--- Slides {i} ---"]
 
-            # 提取所有文本框内容
+            # extracttextContent
             for shape in slide.shapes:
                 if shape.has_text_frame:
                     for para in shape.text_frame.paragraphs:
                         text = para.text.strip()
                         if text:
-                            # 保留缩进层级
+                            # 
                             prefix = "  " * para.level if para.level else ""
                             slide_parts.append(f"{prefix}{text}")
 
-                # 提取表格内容
+                # extractTableContent
                 if shape.has_table:
                     table = shape.table
-                    slide_parts.append("\n[表格]:")
+                    slide_parts.append("\n[Table]:")
                     for row in table.rows:
                         cells = [cell.text.strip() for cell in row.cells]
                         slide_parts.append(" | ".join(cells))
 
-                # 提取图表中的文字
+                # extractChartin
                 if hasattr(shape, 'has_chart') and shape.has_chart:
-                    slide_parts.append("[图表]")
+                    slide_parts.append("[Chart]")
 
-                # 提取备注
+                # extractNotes
                 if hasattr(shape, 'has_notes_slide') and shape.has_notes_slide:
                     notes = slide.notes_slide.notes_text_frame.text.strip()
                     if notes:
-                        slide_parts.append(f"备注: {notes}")
+                        slide_parts.append(f"Notes: {notes}")
 
             parts.append("\n".join(slide_parts))
 
         return "\n".join(parts)
     except ImportError:
-        return "[错误: 需要安装 python-pptx 来解析 .pptx 文件]"
+        return "[Error:  python-pptx Parse .pptx File]"
     except Exception as e:
-        return f"[PPTX解析失败: {e}]"
+        return f"[PPTXParsefailed: {e}]"
 
 
 def _parse_ppt(file_path: str) -> Optional[str]:
-    """解析旧版 PowerPoint (.ppt) 文件（需先转换）"""
-    return f"[提示: 旧版 .ppt 格式需要先转换为 .pptx 才能解析]"
+    """Parselegacy PowerPoint (.ppt) File()"""
+    return f"[Prompt: legacy .ppt Format .pptx Parse]"
 
 
 def chunk_text(
     text: str, chunk_size: int = 500, overlap: int = 100
 ) -> list[str]:
-    """将文本分割成块，支持智能分段"""
+    """text, support"""
     if not text:
         return []
 
-    # 先按段落分割
+    # 
     paragraphs = re.split(r"\n\s*\n", text.strip())
     chunks = []
     current_chunk = []
@@ -326,13 +326,13 @@ def chunk_text(
         if not para:
             continue
 
-        # 如果段落本身就很大，按句子分割
+        # such as, 
         if len(para) > chunk_size:
             if current_chunk:
                 chunks.append("\n\n".join(current_chunk))
                 current_chunk = []
 
-            sentences = re.split(r"(?<=[.!?。！？])\s+", para)
+            sentences = re.split(r"(?<=[.!?.!?])\s+", para)
             temp = ""
             for sent in sentences:
                 if len(temp) + len(sent) > chunk_size and temp:
@@ -347,7 +347,7 @@ def chunk_text(
         current_len = sum(len(p) for p in current_chunk) + len(para)
         if current_len > chunk_size and current_chunk:
             chunks.append("\n\n".join(current_chunk))
-            # 保留最后一小段做 overlap
+            #  overlap
             overlap_texts = []
             overlap_len = 0
             for p in reversed(current_chunk):
@@ -366,7 +366,7 @@ def chunk_text(
 
 
 def get_file_metadata(file_path: str) -> dict:
-    """获取文件元数据"""
+    """Filedata"""
     try:
         stat = os.stat(file_path)
         _, ext = os.path.splitext(file_path)
@@ -382,10 +382,10 @@ def get_file_metadata(file_path: str) -> dict:
 
 
 def count_tokens(text: str) -> int:
-    """简单估算 token 数（中英文混合）"""
+    """ token count(inEnglish)"""
     if not text:
         return 0
-    # 中文字符算 1.5 token，英文按空格分词
-    chinese_chars = len(re.findall(r"[一-鿿]", text))
+    # Chinesecharacters 1.5 token, Englishempty
+    chinese_chars = len(re.findall(r"[-]", text))
     english_words = len(re.findall(r"[a-zA-Z0-9]+", text))
     return int(chinese_chars * 1.5 + english_words * 1.3)

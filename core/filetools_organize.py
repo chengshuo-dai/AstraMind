@@ -1,4 +1,4 @@
-"""文件整理 & 数据处理工具 —— 分类归档/批量重命名/去重/ETL/清洗/转换"""
+"""File organization & Data processingTools —— categoryArchive/batch rename/deduplication/ETL//"""
 
 import os
 import re
@@ -22,45 +22,45 @@ def _format_size(size: int) -> str:
 
 
 def _get_file_category(ext: str) -> str:
-    """根据扩展名返回文件分类"""
+    """nameReturnFilecategory"""
     ext = ext.lower()
     if ext in (".jpg", ".jpeg", ".png", ".gif", ".bmp", ".tiff", ".tif", ".webp", ".svg", ".ico"):
-        return "图片"
+        return "Image"
     if ext in (".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx", ".pdf", ".txt", ".md", ".csv"):
-        return "文档"
+        return "Document"
     if ext in (".mp4", ".avi", ".mov", ".wmv", ".flv", ".mkv", ".webm", ".mpg", ".mpeg"):
-        return "视频"
+        return ""
     if ext in (".mp3", ".wav", ".flac", ".aac", ".ogg", ".wma", ".m4a"):
-        return "音频"
+        return ""
     if ext in (".zip", ".rar", ".7z", ".tar", ".gz", ".bz2", ".xz"):
-        return "压缩包"
+        return "Archive"
     if ext in (".py", ".js", ".ts", ".java", ".cpp", ".c", ".h", ".go", ".rs", ".php", ".rb", ".swift"):
-        return "代码"
+        return "code"
     if ext in (".exe", ".msi", ".dll", ".deb", ".rpm", ".appimage"):
-        return "可执行文件"
-    return "其他"
+        return "ExecuteFile"
+    return "Other"
 
 
 # ═══════════════════════════════════════════════════════════════
-# 工具：文件分类整理
+# Tools: Filecategorize
 # ═══════════════════════════════════════════════════════════════
 
 @register_tool(
     name="organize_files",
-    description="按类型/日期/大小自动归类文件到分类文件夹中，支持按扩展名分组或自定义规则",
+    description="Type/Date/SizecategoryFilecategoryFolderin, supportnamegroupor",
     parameters={
-        "source_dir": {"type": "string", "description": "要整理的文件夹路径"},
+        "source_dir": {"type": "string", "description": "FolderPath"},
         "mode": {
             "type": "string",
-            "description": "分类模式：type（按文件类型）、date（按年月）、size（按大小）、flat（只列出分类预览不移动）",
+            "description": "categoryMode: type(FileType), date(yearmonth), size(Size), flat(columncategory)",
         },
         "preview": {
             "type": "boolean",
-            "description": "预览模式（只显示分类结果不移动文件），默认 false",
+            "description": "Mode(displaycategoryResultmove file),  false",
         },
         "recursive": {
             "type": "boolean",
-            "description": "是否递归处理子文件夹，默认 false",
+            "description": "yesnoprocessFolder,  false",
         },
     },
     category="filesystem",
@@ -75,9 +75,9 @@ def organize_files(source_dir: str = "", mode: str = "type", preview: bool = Fal
         return err
 
     if not os.path.isdir(source_dir):
-        return f"错误：文件夹不存在「{source_dir}」"
+        return f"Error: folder does not exist'{source_dir}'"
 
-    # 收集文件
+    # collect files
     files = []
     if recursive:
         for root, dirs, fnames in os.walk(source_dir):
@@ -90,11 +90,11 @@ def organize_files(source_dir: str = "", mode: str = "type", preview: bool = Fal
                 files.append(fp)
 
     if not files:
-        return "文件夹中没有文件"
+        return "Foldercontains no files"
 
     files.sort()
 
-    # 分类
+    # category
     categorized = {}
     for fp in files:
         try:
@@ -109,28 +109,28 @@ def organize_files(source_dir: str = "", mode: str = "type", preview: bool = Fal
         if mode == "type":
             cat = _get_file_category(ext)
         elif mode == "date":
-            cat = mtime.strftime("%Y年%m月")
+            cat = mtime.strftime("%Yyear%mmonth")
         elif mode == "size":
             if size < 100 * 1024:
-                cat = "小于100KB"
+                cat = "100KB"
             elif size < 1024 * 1024:
                 cat = "100KB~1MB"
             elif size < 100 * 1024 * 1024:
                 cat = "1MB~100MB"
             else:
-                cat = "大于100MB"
+                cat = "100MB"
         else:  # flat
             cat = _get_file_category(ext)
 
         categorized.setdefault(cat, []).append(fp)
 
-    # 输出结果
-    lines = [f"📂 整理文件夹: {source_dir}", f"模式: {mode} | 共 {len(files)} 个文件 | 分为 {len(categorized)} 类\n"]
+    # OutputResult
+    lines = [f"📂 Folder: {source_dir}", f"Mode: {mode} | total {len(files)} files |  {len(categorized)} category\n"]
 
     for cat in sorted(categorized):
         items = categorized[cat]
         total_size = sum(os.path.getsize(f) for f in items if os.path.isfile(f))
-        lines.append(f"── {cat} ({len(items)} 个, {_format_size(total_size)}) ──")
+        lines.append(f"── {cat} ({len(items)} , {_format_size(total_size)}) ──")
         for fp in items:
             fname = os.path.basename(fp)
             fsize = _format_size(os.path.getsize(fp))
@@ -138,19 +138,19 @@ def organize_files(source_dir: str = "", mode: str = "type", preview: bool = Fal
         lines.append("")
 
     if not preview and mode != "flat":
-        # 实际移动文件
+        # Actualmove file
         moved = 0
         for cat in sorted(categorized):
             target_dir = os.path.join(source_dir, cat)
             os.makedirs(target_dir, exist_ok=True)
 
             for fp in categorized[cat]:
-                # 如果文件已经在目标目录，跳过
+                # such asFileinTarget, 
                 if os.path.dirname(fp) == target_dir:
                     continue
                 try:
                     dest = os.path.join(target_dir, os.path.basename(fp))
-                    # 重名处理
+                    # duplicate-name handling
                     if os.path.exists(dest):
                         base, ext = os.path.splitext(os.path.basename(fp))
                         counter = 1
@@ -160,41 +160,41 @@ def organize_files(source_dir: str = "", mode: str = "type", preview: bool = Fal
                     shutil.move(fp, dest)
                     moved += 1
                 except Exception as e:
-                    lines.append(f"  ❌ 移动失败: {os.path.basename(fp)} - {str(e)[:60]}")
+                    lines.append(f"  ❌ move failed: {os.path.basename(fp)} - {str(e)[:60]}")
 
-        lines.append(f"\n✅ 已移动 {moved} 个文件到分类文件夹")
+        lines.append(f"\n✅ moved {moved} filescategoryFolder")
 
     return "\n".join(lines)
 
 
 # ═══════════════════════════════════════════════════════════════
-# 工具：批量重命名
+# Tools: batch rename
 # ═══════════════════════════════════════════════════════════════
 
 @register_tool(
     name="rename_files",
-    description="批量重命名文件，支持添加前缀/后缀、替换文字、正则替换、序号编号",
+    description="batch renameFile, supportprefix/, , , ",
     parameters={
-        "directory": {"type": "string", "description": "要重命名的文件所在文件夹路径"},
+        "directory": {"type": "string", "description": "renameFileinFolderPath"},
         "pattern": {
             "type": "string",
-            "description": "操作模式：prefix（加前缀）、suffix（加后缀）、replace（替换文字）、regex（正则替换）、number（序号编号）",
+            "description": "operationMode: prefix(prefix), suffix(), replace(), regex(), number()",
         },
         "value": {
             "type": "string",
-            "description": "模式参数：prefix/suffix 时是要加的文字，replace 时是 旧文字|新文字，regex 时是 正则|替换, number 时是 前缀文字",
+            "description": "Modeparameter: prefix/suffix yes, replace yes |, regex yes |, number yes prefix",
         },
         "ext_filter": {
             "type": "string",
-            "description": "扩展名过滤（只处理指定类型的文件），如 .txt,.md 或留空处理所有",
+            "description": "name(processTypeFile), such as .txt,.md oremptyprocess",
         },
         "preview": {
             "type": "boolean",
-            "description": "预览模式（只显示重命名结果不实际执行），默认 true",
+            "description": "Mode(displayrenameResultActualExecute),  true",
         },
         "start_from": {
             "type": "integer",
-            "description": "编号起始值（仅 number 模式有效），默认 1",
+            "description": "( number Mode),  1",
         },
     },
     category="filesystem",
@@ -210,15 +210,15 @@ def rename_files(directory: str = "", pattern: str = "prefix", value: str = "",
         return err
 
     if not os.path.isdir(directory):
-        return f"错误：文件夹不存在「{directory}」"
+        return f"Error: folder does not exist'{directory}'"
 
-    # 收集文件
+    # collect files
     all_files = []
     for fn in sorted(os.listdir(directory)):
         fp = os.path.join(directory, fn)
         if not os.path.isfile(fp):
             continue
-        # 扩展名过滤
+        # name
         if ext_filter:
             allowed = [e.strip().lower() for e in ext_filter.split(",")]
             if os.path.splitext(fn)[1].lower() not in allowed:
@@ -226,13 +226,13 @@ def rename_files(directory: str = "", pattern: str = "prefix", value: str = "",
         all_files.append(fn)
 
     if not all_files:
-        return "没有找到符合条件的文件"
+        return "itemsFile"
 
-    # 生成新文件名
+    # generateFilename
     renamed = []
     for i, fn in enumerate(all_files):
         base, ext = os.path.splitext(fn)
-        new_name = fn  # 默认不变
+        new_name = fn  # 
 
         try:
             if pattern == "prefix":
@@ -244,22 +244,22 @@ def rename_files(directory: str = "", pattern: str = "prefix", value: str = "",
                     old_text, new_text = value.split("|", 1)
                     new_name = fn.replace(old_text, new_text)
                 else:
-                    return "错误：replace 模式格式为 旧文字|新文字"
+                    return "Error: replace ModeFormat |"
             elif pattern == "regex":
                 if "|" in value:
                     reg, repl = value.split("|", 1)
                     new_name = re.sub(reg, repl, fn)
                 else:
-                    return "错误：regex 模式格式为 正则表达式|替换文字"
+                    return "Error: regex ModeFormat Table|"
             elif pattern == "number":
                 num = start_from + i
                 digits = len(str(start_from + len(all_files) - 1))
                 prefix_text = value
                 new_name = f"{prefix_text}{num:0{digits}d}{ext}"
             else:
-                return f"错误：未知模式「{pattern}」，支持 prefix/suffix/replace/regex/number"
+                return f"Error: UnknownMode'{pattern}', support prefix/suffix/replace/regex/number"
         except re.error as e:
-            return f"正则表达式错误: {e}"
+            return f"TableError: {e}"
         except Exception as e:
             renamed.append((fn, new_name, f"❌ {str(e)[:60]}"))
             continue
@@ -268,9 +268,9 @@ def rename_files(directory: str = "", pattern: str = "prefix", value: str = "",
             renamed.append((fn, new_name, ""))
 
     if not renamed:
-        return "所有文件名已符合规则，无需修改"
+        return "Filename, "
 
-    lines = [f"📝 批量重命名 - {pattern}模式", f"文件夹: {directory}", f"匹配文件: {len(all_files)} 个 | 需改名: {len(renamed)} 个\n"]
+    lines = [f"📝 batch rename - {pattern}Mode", f"Folder: {directory}", f"matchFile: {len(all_files)}  | name: {len(renamed)} \n"]
 
     for old_name, new_name, err in renamed:
         status = err if err else "✅"
@@ -293,35 +293,35 @@ def rename_files(directory: str = "", pattern: str = "prefix", value: str = "",
                 os.rename(old_path, new_path)
                 actual_move += 1
             except Exception as e:
-                lines.append(f"  ❌ 重命名失败: {old_name} - {str(e)[:60]}")
-        lines.append(f"\n✅ 已重命名 {actual_move} 个文件")
+                lines.append(f"  ❌ renamefailed: {old_name} - {str(e)[:60]}")
+        lines.append(f"\n✅ rename {actual_move} files")
 
     if preview:
-        lines.append(f"\n💡 预览模式，未实际执行。确认无误后设置 preview=false 再运行一次")
+        lines.append(f"\n💡 Mode, ActualExecute.confirmSettings preview=false row")
 
     return "\n".join(lines)
 
 
 # ═══════════════════════════════════════════════════════════════
-# 工具：文件去重
+# Tools: Filededuplication
 # ═══════════════════════════════════════════════════════════════
 
 @register_tool(
     name="deduplicate_files",
-    description="查找并删除重复文件（基于 MD5 哈希），支持模糊名称匹配",
+    description="DeleteFile( MD5 ), supportnamematch",
     parameters={
-        "directory": {"type": "string", "description": "要扫描的文件夹路径"},
+        "directory": {"type": "string", "description": "Folder path to scan"},
         "action": {
             "type": "string",
-            "description": "操作：scan（只扫描列出重复）、delete（删除重复文件，保留一个）、move_to（移动到指定目录）",
+            "description": "operation: scan(column), delete(DeleteFile, ), move_to()",
         },
         "move_dir": {
             "type": "string",
-            "description": "重复文件移动目标目录（仅 move_to 模式有效）",
+            "description": "FileTarget( move_to Mode)",
         },
         "fuzzy_name": {
             "type": "boolean",
-            "description": "是否启用文件名模糊匹配（如 报告(1).docx 和 报告.docx），默认 true",
+            "description": "yesnoFilenamematch(such as (1).docx and .docx),  true",
         },
     },
     category="filesystem",
@@ -337,9 +337,9 @@ def deduplicate_files(directory: str = "", action: str = "scan",
         return err
 
     if not os.path.isdir(directory):
-        return f"错误：文件夹不存在「{directory}」"
+        return f"Error: folder does not exist'{directory}'"
 
-    # 递归扫描所有文件
+    # File
     all_files = []
     for root, dirs, fnames in os.walk(directory):
         for fn in fnames:
@@ -356,14 +356,14 @@ def deduplicate_files(directory: str = "", action: str = "scan",
                 pass
 
     if not all_files:
-        return "文件夹中没有文件"
+        return "Foldercontains no files"
 
-    # 按大小分组（先快速筛选）
+    # Sizegroup()
     size_groups = {}
     for f in all_files:
         size_groups.setdefault(f["size"], []).append(f)
 
-    # 对同大小文件计算 MD5
+    # SizeFile MD5
     md5_groups = {}
     fuzzy_groups = {}
     for size, files in size_groups.items():
@@ -380,16 +380,16 @@ def deduplicate_files(directory: str = "", action: str = "scan",
             except Exception:
                 pass
 
-    # 精确 MD5 重复
+    #  MD5 
     exact_dupes = {k: v for k, v in md5_groups.items() if len(v) > 1}
 
-    # 模糊名称匹配
+    # namematch
     fuzzy_dupes = []
     if fuzzy_name:
         for f in all_files:
             base = os.path.splitext(f["name"])[0]
-            # 匹配 "(1)" 或 "_1" 或 " - 副本" 这类重复标记
-            fuzzy_base = re.sub(r"[\s\-_]*\(?\d+\)?$|[\s\-_]*副本[\s\-_]*$", "", base).strip().lower()
+            # match "(1)" or "_1" or " - copy" category
+            fuzzy_base = re.sub(r"[\s\-_]*\(?\d+\)?$|[\s\-_]*copy[\s\-_]*$", "", base).strip().lower()
             if fuzzy_base:
                 f["fuzzy_key"] = fuzzy_base
 
@@ -400,49 +400,49 @@ def deduplicate_files(directory: str = "", action: str = "scan",
             fuzzy_map.setdefault(f["fuzzy_key"], []).append(f)
         fuzzy_dupes = {k: v for k, v in fuzzy_map.items() if len(v) > 1 and k != ""}
 
-    # 输出结果
-    lines = [f"🔍 文件去重扫描", f"文件夹: {directory}", f"总文件: {len(all_files)} 个\n"]
+    # OutputResult
+    lines = [f"🔍 Filededuplication", f"Folder: {directory}", f"File: {len(all_files)} \n"]
 
     if exact_dupes:
-        lines.append(f"📊 MD5 完全重复组: {len(exact_dupes)} 组")
+        lines.append(f"📊 MD5 group: {len(exact_dupes)} group")
         total_saved = 0
         for md5, files in sorted(exact_dupes.items()):
             size = _format_size(files[0]["size"])
-            lines.append(f"\n  ── MD5: {md5[:12]}... ({size}, {len(files)} 个文件) ──")
+            lines.append(f"\n  ── MD5: {md5[:12]}... ({size}, {len(files)} files) ──")
             for i, f in enumerate(files):
-                keep = " ✅ 保留" if i == 0 else " ❌ 可删除"
+                keep = " ✅ " if i == 0 else " ❌ Delete"
                 mtime = datetime.datetime.fromtimestamp(f["mtime"]).strftime("%Y-%m-%d %H:%M")
                 lines.append(f"    {f['name']}{keep}")
                 if i > 0:
                     total_saved += f["size"]
-            lines.append(f"  可释放空间: {_format_size(total_saved)}")
+            lines.append(f"  empty: {_format_size(total_saved)}")
     else:
-        lines.append("✅ 未发现 MD5 完全重复的文件")
+        lines.append("✅  MD5 File")
 
     if fuzzy_dupes and fuzzy_name:
-        lines.append(f"\n📊 模糊名称相似组: {len(fuzzy_dupes)} 组")
+        lines.append(f"\n📊 namegroup: {len(fuzzy_dupes)} group")
         for key, files in sorted(fuzzy_dupes.items()):
             if len(files) < 2:
                 continue
-            lines.append(f"\n  ── 相似名: {key} ({len(files)} 个) ──")
+            lines.append(f"\n  ── name: {key} ({len(files)} ) ──")
             for f in files:
                 lines.append(f"    {f['name']} ({_format_size(f['size'])})")
 
-    # 执行操作
+    # Executeoperation
     if action == "delete" and exact_dupes:
         deleted = 0
         saved = 0
         for md5, files in exact_dupes.items():
             for i, f in enumerate(files):
                 if i == 0:
-                    continue  # 保留第一个
+                    continue  # first
                 try:
                     os.remove(f["path"])
                     deleted += 1
                     saved += f["size"]
                 except Exception as e:
-                    lines.append(f"\n  ❌ 删除失败: {f['name']} - {str(e)[:60]}")
-        lines.append(f"\n✅ 已删除 {deleted} 个重复文件，释放 {_format_size(saved)} 空间")
+                    lines.append(f"\n  ❌ Delete failed: {f['name']} - {str(e)[:60]}")
+        lines.append(f"\n✅ Deleted {deleted} File,  {_format_size(saved)} empty")
 
     elif action == "move_to" and exact_dupes and move_dir:
         move_dir, err = check_path(move_dir)
@@ -465,32 +465,32 @@ def deduplicate_files(directory: str = "", action: str = "scan",
                     shutil.move(f["path"], dest)
                     moved += 1
                 except Exception as e:
-                    lines.append(f"\n  ❌ 移动失败: {f['name']} - {str(e)[:60]}")
-        lines.append(f"\n✅ 已移动 {moved} 个重复文件到 {move_dir}")
+                    lines.append(f"\n  ❌ move failed: {f['name']} - {str(e)[:60]}")
+        lines.append(f"\n✅ moved {moved} File {move_dir}")
 
     return "\n".join(lines)
 
 
 # ═══════════════════════════════════════════════════════════════
-# 工具：ETL 数据处理管道
+# Tools: ETL Data processingpipeline
 # ═══════════════════════════════════════════════════════════════
 
 @register_tool(
     name="etl_pipeline",
-    description="ETL 数据处理管道：从文件提取数据→转换处理→输出结果，支持链式操作",
+    description="ETL Data processingpipeline: Fileextractdata→process→OutputResult, supportoperation",
     parameters={
-        "source": {"type": "string", "description": "数据源：文件路径或直接输入的数据内容"},
+        "source": {"type": "string", "description": "data: File pathordataContent"},
         "steps": {
             "type": "string",
-            "description": "处理步骤（JSON 数组），每步为一个对象：{\"op\":\"操作\",\"params\":{}}。支持过滤 filter、排序 sort、分组 group、聚合 aggregate、列操作 columns、去重 distinct、空值处理 fillna、转换类型 cast",
+            "description": "processSteps(JSON countgroup), : {\"op\":\"operation\",\"params\":{}}.support filter,  sort, group group,  aggregate, columnoperation columns, deduplication distinct, Empty valueprocess fillna, Type cast",
         },
         "output_format": {
             "type": "string",
-            "description": "输出格式：table（表格文字）、json、csv、xlsx，默认 table",
+            "description": "OutputFormat: table(Table), json, csv, xlsx,  table",
         },
         "output_path": {
             "type": "string",
-            "description": "输出文件路径（仅 xlsx/csv 格式需要）",
+            "description": "OutputFile path( xlsx/csv Format)",
         },
     },
     category="data",
@@ -498,11 +498,11 @@ def deduplicate_files(directory: str = "", action: str = "scan",
 )
 def etl_pipeline(source: str = "", steps: str = "",
                  output_format: str = "table", output_path: str = "") -> str:
-    """执行 ETL 数据处理管道"""
+    """Execute ETL Data processingpipeline"""
     import ast
     import statistics as stats_mod
 
-    # ---- 1. Extract：读取数据 ----
+    # ---- 1. Extract: Readdata ----
     rows = []
     if os.path.isfile(source):
         ext = os.path.splitext(source)[1].lower()
@@ -529,7 +529,7 @@ def etl_pipeline(source: str = "", steps: str = "",
                     text = f.read()
                     rows = [line.split(",") for line in text.strip().split("\n") if line.strip()]
         except Exception as e:
-            return f"读取数据源失败: {e}"
+            return f"Readdatafailed: {e}"
     else:
         for line in source.strip().split("\n"):
             line = line.strip()
@@ -537,17 +537,17 @@ def etl_pipeline(source: str = "", steps: str = "",
                 rows.append([c.strip() for c in line.split(",")])
 
     if not rows or len(rows) < 1:
-        return "数据为空"
+        return "dataempty"
 
     headers = rows[0] if rows else []
     data_rows = rows[1:] if len(rows) > 1 else []
 
-    # ---- 2. Transform：执行处理步骤 ----
+    # ---- 2. Transform: ExecuteprocessSteps ----
     if steps:
         try:
             step_list = json.loads(steps) if isinstance(steps, str) else steps
         except json.JSONDecodeError:
-            return "错误：steps 参数必须是有效的 JSON 数组"
+            return "Error: steps parameteryes JSON countgroup"
 
         for step in step_list:
             op = step.get("op", "")
@@ -629,7 +629,7 @@ def etl_pipeline(source: str = "", steps: str = "",
                             "count": len(values), "std": stats_mod.stdev(values) if len(values) > 1 else 0}
                     agg_name = params.get("name", f"{agg_fn}_{col}")
 
-                    # 添加聚合行
+                    # row
                     result_row = [""] * len(headers)
                     if isinstance(col, str) and col in headers:
                         result_col = _resolve_col(col, headers)
@@ -667,17 +667,17 @@ def etl_pipeline(source: str = "", steps: str = "",
                         else: res = sum(vals)
                         result_rows.append([key, str(round(res, 2))])
 
-                    # 更新表头和数据
+                    # Headeranddata
                     if by_idx < len(headers) and agg_idx < len(headers):
                         headers = [headers[by_idx], f"{agg_fn}({headers[agg_idx]})"]
                     else:
-                        headers = ["分组", f"{agg_fn}"]
+                        headers = ["group", f"{agg_fn}"]
                     data_rows = result_rows
 
             except Exception as e:
-                return f"步骤 [{op}] 执行失败: {str(e)[:200]}"
+                return f"Steps [{op}] Execution failed: {str(e)[:200]}"
 
-    # ---- 3. Load：输出结果 ----
+    # ---- 3. Load: OutputResult ----
     if output_format == "json":
         result_list = []
         for r in data_rows:
@@ -695,7 +695,7 @@ def etl_pipeline(source: str = "", steps: str = "",
                 writer = csv.writer(f)
                 writer.writerow(headers)
                 writer.writerows(data_rows)
-            return f"✅ CSV 已保存: {output_path} ({len(data_rows)} 行)"
+            return f"✅ CSV Saved: {output_path} ({len(data_rows)} row)"
 
         else:  # xlsx
             if not output_path:
@@ -704,14 +704,14 @@ def etl_pipeline(source: str = "", steps: str = "",
                 from openpyxl import Workbook
                 wb = Workbook()
                 ws = wb.active
-                ws.title = "ETL结果"
+                ws.title = "ETLResult"
                 ws.append(headers)
                 for r in data_rows:
                     ws.append(r)
                 wb.save(output_path)
-                return f"✅ Excel 已保存: {output_path} ({len(data_rows)} 行)"
+                return f"✅ Excel Saved: {output_path} ({len(data_rows)} row)"
             except ImportError:
-                return "错误：需要 openpyxl 库"
+                return "Error:  openpyxl "
 
     else:  # table
         lines = []
@@ -722,12 +722,12 @@ def etl_pipeline(source: str = "", steps: str = "",
             for i, h in enumerate(headers):
                 line.append(r[i] if i < len(r) else "")
             lines.append("| " + " | ".join(line) + " |")
-        lines.insert(0, f"📊 ETL 处理结果 ({len(data_rows)} 行)")
+        lines.insert(0, f"📊 ETL processResult ({len(data_rows)} row)")
         return "\n".join(lines)
 
 
 def _resolve_col(col, headers):
-    """将列名或列号转为列索引"""
+    """Column nameorColumn numbercolumn"""
     if isinstance(col, str) and col.isdigit():
         return int(col)
     if isinstance(col, str):
@@ -740,7 +740,7 @@ def _resolve_col(col, headers):
 
 
 def _sort_key(row, col_idx):
-    """排序键函数（数值优先，文本回退）"""
+    """keycount(countprefer, textfallback)"""
     if col_idx < len(row):
         try:
             return (0, float(row[col_idx].replace(",", "").replace("¥", "").replace("$", "")))
@@ -750,29 +750,29 @@ def _sort_key(row, col_idx):
 
 
 # ═══════════════════════════════════════════════════════════════
-# 工具：数据清洗
+# Tools: Data cleaning
 # ═══════════════════════════════════════════════════════════════
 
 @register_tool(
     name="clean_data",
-    description="清洗数据：处理空值、统一格式、去除异常值、去除空格、去除重复行",
+    description="data: processEmpty value, Format, , empty, row",
     parameters={
-        "source": {"type": "string", "description": "数据源：文件路径（CSV/Excel）或直接输入的CSV文本"},
+        "source": {"type": "string", "description": "data: File path(CSV/Excel)orCSVtext"},
         "operations": {
             "type": "string",
-            "description": "清洗操作，逗号分隔：trim（去空格）、fillna（填充空值）、dropna（删除空行）、dedup（去重行）、strip_punctuation（去标点）、lowercase（转小写）、uppercase（转大写）、normalize_whitespace（合并空格）",
+            "description": "operation, : trim(empty), fillna(Empty value), dropna(Deleteemptyrow), dedup(deduplicationrow), strip_punctuation(), lowercase(), uppercase(), normalize_whitespace(empty)",
         },
         "fill_value": {
             "type": "string",
-            "description": "填充空值的默认值，仅 fillna 操作有效，默认 'N/A'",
+            "description": "Empty value,  fillna operation,  'N/A'",
         },
         "columns": {
             "type": "string",
-            "description": "指定操作的列，逗号分隔列名或列号（默认全部列）",
+            "description": "operationcolumn, Column nameorColumn number(Default allcolumn)",
         },
         "output_format": {
             "type": "string",
-            "description": "输出格式：table、json、csv，默认 table",
+            "description": "OutputFormat: table, json, csv,  table",
         },
     },
     category="data",
@@ -794,9 +794,9 @@ def clean_data(source: str = "", operations: str = "trim",
                 ws = wb.active
                 rows = [[str(c) if c is not None else "" for c in row] for row in ws.iter_rows(values_only=True)]
             else:
-                return f"不支持的文件类型: {ext}"
+                return f"Unsupported file type: {ext}"
         except Exception as e:
-            return f"读取文件失败: {e}"
+            return f"Failed to read file: {e}"
     else:
         for line in source.strip().split("\n"):
             line = line.strip()
@@ -804,14 +804,14 @@ def clean_data(source: str = "", operations: str = "trim",
                 rows.append([c.strip() for c in line.split(",")])
 
     if not rows:
-        return "无数据"
+        return "No data"
 
     headers = rows[0]
     data_rows = rows[1:]
     if not data_rows:
-        return "仅有表头，无数据行"
+        return "Header, No datarow"
 
-    # 确定操作的列
+    # operationcolumn
     if columns:
         col_indices = []
         for c in columns.split(","):
@@ -837,7 +837,7 @@ def clean_data(source: str = "", operations: str = "trim",
                 for ci in col_indices:
                     if ci < len(r):
                         r[ci] = r[ci].strip()
-            summary.append(f"trim: 去除 {len(col_indices)} 列空格")
+            summary.append(f"trim:  {len(col_indices)} columnempty")
 
         elif op == "fillna":
             filled = 0
@@ -846,7 +846,7 @@ def clean_data(source: str = "", operations: str = "trim",
                     if ci < len(r) and (r[ci] == "" or r[ci] is None):
                         r[ci] = fill_value
                         filled += 1
-            summary.append(f"fillna: 填充 {filled} 个空值")
+            summary.append(f"fillna:  {filled} Empty value")
 
         elif op == "dropna":
             new_rows = []
@@ -858,7 +858,7 @@ def clean_data(source: str = "", operations: str = "trim",
                 else:
                     new_rows.append(r)
             data_rows = new_rows
-            summary.append(f"dropna: 删除 {dropped} 个空行")
+            summary.append(f"dropna: Delete {dropped} emptyrow")
 
         elif op == "dedup":
             seen = set()
@@ -872,40 +872,40 @@ def clean_data(source: str = "", operations: str = "trim",
                     seen.add(key)
                     new_rows.append(r)
             data_rows = new_rows
-            summary.append(f"dedup: 去重 {duped} 行")
+            summary.append(f"dedup: deduplication {duped} row")
 
         elif op == "lowercase":
             for r in data_rows:
                 for ci in col_indices:
                     if ci < len(r):
                         r[ci] = r[ci].lower()
-            summary.append(f"lowercase: {len(col_indices)} 列转小写")
+            summary.append(f"lowercase: {len(col_indices)} column")
 
         elif op == "uppercase":
             for r in data_rows:
                 for ci in col_indices:
                     if ci < len(r):
                         r[ci] = r[ci].upper()
-            summary.append(f"uppercase: {len(col_indices)} 列转大写")
+            summary.append(f"uppercase: {len(col_indices)} column")
 
         elif op == "strip_punctuation":
             import string
-            punct = string.punctuation + "，。、；：？！＂＃＄％＆＇（）＊＋，－．／：；＜＝＞？＠［＼］＾＿｀｛｜｝～｟｠｢｣"
+            punct = string.punctuation + ", ., ; : ?!"#$%&'()*+, -./: ; <=>?@[\]^_`{|}~()"""
             for r in data_rows:
                 for ci in col_indices:
                     if ci < len(r):
                         r[ci] = r[ci].strip(punct)
-            summary.append(f"strip_punctuation: 去除标点")
+            summary.append(f"strip_punctuation: ")
 
         elif op == "normalize_whitespace":
             for r in data_rows:
                 for ci in col_indices:
                     if ci < len(r):
                         r[ci] = re.sub(r"\s+", " ", r[ci]).strip()
-            summary.append(f"normalize_whitespace: 合并多余空格")
+            summary.append(f"normalize_whitespace: empty")
 
-    # 输出
-    summary_str = f"清洗前 {original_count} 行 → 清洗后 {len(data_rows)} 行\n" + "\n".join(f"  ✅ {s}" for s in summary)
+    # Output
+    summary_str = f"first {original_count} row →  {len(data_rows)} row\n" + "\n".join(f"  ✅ {s}" for s in summary)
 
     if output_format == "json":
         result = []
@@ -924,32 +924,32 @@ def clean_data(source: str = "", operations: str = "trim",
         return f"{summary_str}\n\n{output.getvalue()}"
 
     else:
-        lines = [f"🧹 数据清洗结果\n{summary_str}\n"]
+        lines = [f"🧹 Data cleaningResult\n{summary_str}\n"]
         lines.append("| " + " | ".join(headers) + " |")
         lines.append("| " + " | ".join(["---"] * len(headers)) + " |")
         for r in data_rows[:50]:
             lines.append("| " + " | ".join(r[i] if i < len(r) else "" for i in range(len(headers))) + " |")
         if len(data_rows) > 50:
-            lines.append(f"\n... 仅显示前 50 行，共 {len(data_rows)} 行")
+            lines.append(f"\n... showing only first 50 rows, total {len(data_rows)} row")
         return "\n".join(lines)
 
 
 # ═══════════════════════════════════════════════════════════════
-# 工具：格式批量转换
+# Tools: Format
 # ═══════════════════════════════════════════════════════════════
 
 @register_tool(
     name="convert_data",
-    description="批量转换数据格式：CSV ↔ Excel ↔ JSON ↔ HTML 表格互转",
+    description="dataFormat: CSV ↔ Excel ↔ JSON ↔ HTML Table",
     parameters={
-        "source": {"type": "string", "description": "源文件路径（支持 .csv/.xlsx/.json）或直接输入数据"},
+        "source": {"type": "string", "description": "File path(support .csv/.xlsx/.json)ordata"},
         "target_format": {
             "type": "string",
-            "description": "目标格式：csv、xlsx、json、html",
+            "description": "TargetFormat: csv, xlsx, json, html",
         },
         "output_path": {
             "type": "string",
-            "description": "输出文件路径（默认保存到桌面）",
+            "description": "OutputFile path(Save to Desktop by default)",
         },
     },
     category="data",
@@ -980,11 +980,11 @@ def convert_data(source: str = "", target_format: str = "csv", output_path: str 
                     headers = list(data.keys())
                     rows = [headers] + [[str(v) for v in data.values()]]
                 else:
-                    return "不支持的 JSON 格式"
+                    return "support JSON Format"
             else:
-                return f"不支持的文件类型: {ext}"
+                return f"Unsupported file type: {ext}"
         except Exception as e:
-            return f"读取文件失败: {e}"
+            return f"Failed to read file: {e}"
     else:
         for line in source.strip().split("\n"):
             line = line.strip()
@@ -992,7 +992,7 @@ def convert_data(source: str = "", target_format: str = "csv", output_path: str 
                 rows.append([c.strip() for c in line.split(",")])
 
     if not rows:
-        return "无数据"
+        return "No data"
 
     headers = rows[0]
     data_rows = rows[1:]
@@ -1010,7 +1010,7 @@ def convert_data(source: str = "", target_format: str = "csv", output_path: str 
                 w = csv.writer(f)
                 w.writerow(headers)
                 w.writerows(data_rows)
-            return f"✅ CSV 已保存: {output_path} ({len(data_rows)} 行)"
+            return f"✅ CSV Saved: {output_path} ({len(data_rows)} row)"
 
         elif target_format == "xlsx":
             output_path = os.path.splitext(output_path)[0] + ".xlsx"
@@ -1018,20 +1018,20 @@ def convert_data(source: str = "", target_format: str = "csv", output_path: str 
             from openpyxl.styles import Font, PatternFill
             wb = Workbook()
             ws = wb.active
-            ws.title = "数据"
-            # 写表头
+            ws.title = "data"
+            # Header
             header_font = Font(bold=True, color="FFFFFF", size=11)
             header_fill = PatternFill(start_color="4F6EF7", end_color="4F6EF7", fill_type="solid")
             for j, h in enumerate(headers, 1):
                 cell = ws.cell(row=1, column=j, value=h)
                 cell.font = header_font
                 cell.fill = header_fill
-            # 写数据
+            # data
             for i, r in enumerate(data_rows, 2):
                 for j, v in enumerate(r, 1):
                     ws.cell(row=i, column=j, value=v)
             wb.save(output_path)
-            return f"✅ Excel 已保存: {output_path} ({len(data_rows)} 行)"
+            return f"✅ Excel Saved: {output_path} ({len(data_rows)} row)"
 
         elif target_format == "json":
             output_path = os.path.splitext(output_path)[0] + ".json"
@@ -1043,7 +1043,7 @@ def convert_data(source: str = "", target_format: str = "csv", output_path: str 
                 result.append(d)
             with open(output_path, "w", encoding="utf-8") as f:
                 json.dump(result, f, ensure_ascii=False, indent=2)
-            return f"✅ JSON 已保存: {output_path} ({len(data_rows)} 条记录)"
+            return f"✅ JSON Saved: {output_path} ({len(data_rows)} items)"
 
         elif target_format == "html":
             output_path = os.path.splitext(output_path)[0] + ".html"
@@ -1057,12 +1057,12 @@ def convert_data(source: str = "", target_format: str = "csv", output_path: str 
             html.append("</tbody></table></body></html>")
             with open(output_path, "w", encoding="utf-8") as f:
                 f.write("\n".join(html))
-            return f"✅ HTML 已保存: {output_path} ({len(data_rows)} 行)"
+            return f"✅ HTML Saved: {output_path} ({len(data_rows)} row)"
 
         else:
-            return f"不支持的目标格式: {target_format}"
+            return f"supportTargetFormat: {target_format}"
 
     except ImportError as e:
-        return f"缺少库: {e}"
+        return f": {e}"
     except Exception as e:
-        return f"转换失败: {str(e)[:200]}"
+        return f"failed: {str(e)[:200]}"

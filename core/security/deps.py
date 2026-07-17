@@ -1,4 +1,4 @@
-"""FastAPI 依赖：当前登录用户。"""
+"""FastAPI : firstSign inUser."""
 
 from __future__ import annotations
 
@@ -17,12 +17,12 @@ def get_current_user_optional(request: Request) -> CurrentUser | None:
 def get_current_user(request: Request) -> CurrentUser:
     user = get_current_user_optional(request)
     if user is None:
-        raise HTTPException(status_code=401, detail="未登录，请先登录")
+        raise HTTPException(status_code=401, detail="Please sign in again.")
     return user
 
 
 def require_admin(request: Request) -> CurrentUser:
     user = get_current_user(request)
     if not user.is_admin:
-        raise HTTPException(status_code=403, detail="需要管理员权限")
+        raise HTTPException(status_code=403, detail="administrator permission required")
     return user

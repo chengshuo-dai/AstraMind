@@ -169,7 +169,7 @@ PROVIDERS: tuple[ProviderSpec, ...] = (
         default_api_base="https://aihubmix.com/v1",
         strip_model_prefix=True,
     ),
-    # SiliconFlow (硅基流动): OpenAI-compatible gateway, model names keep org prefix
+    # SiliconFlow (SiliconFlow): OpenAI-compatible gateway, model names keep org prefix
     ProviderSpec(
         name="siliconflow",
         keywords=("siliconflow",),
@@ -181,7 +181,7 @@ PROVIDERS: tuple[ProviderSpec, ...] = (
         default_api_base="https://api.siliconflow.cn/v1",
     ),
 
-    # VolcEngine (火山引擎): OpenAI-compatible gateway, pay-per-use models
+    # VolcEngine (Volcengine): OpenAI-compatible gateway, pay-per-use models
     ProviderSpec(
         name="volcengine",
         keywords=("volcengine", "volces", "ark"),
@@ -194,7 +194,7 @@ PROVIDERS: tuple[ProviderSpec, ...] = (
         thinking_style="thinking_type",
     ),
 
-    # VolcEngine Coding Plan (火山引擎 Coding Plan): same key as volcengine
+    # VolcEngine Coding Plan (Volcengine Coding Plan): same key as volcengine
     ProviderSpec(
         name="volcengine_coding_plan",
         keywords=("volcengine-plan",),
@@ -296,7 +296,7 @@ PROVIDERS: tuple[ProviderSpec, ...] = (
         backend="openai_compat",
         default_api_base="https://generativelanguage.googleapis.com/v1beta/openai/",
     ),
-    # Zhipu (智谱): OpenAI-compatible at open.bigmodel.cn
+    # Zhipu (): OpenAI-compatible at open.bigmodel.cn
     ProviderSpec(
         name="zhipu",
         keywords=("zhipu", "glm", "zai"),
@@ -306,7 +306,7 @@ PROVIDERS: tuple[ProviderSpec, ...] = (
         env_extras=(("ZHIPUAI_API_KEY", "{api_key}"),),
         default_api_base="https://open.bigmodel.cn/api/paas/v4",
     ),
-    # DashScope (通义): Qwen models, OpenAI-compatible endpoint
+    # DashScope (): Qwen models, OpenAI-compatible endpoint
     ProviderSpec(
         name="dashscope",
         keywords=("qwen", "dashscope"),
@@ -316,7 +316,7 @@ PROVIDERS: tuple[ProviderSpec, ...] = (
         default_api_base="https://dashscope.aliyuncs.com/compatible-mode/v1",
         thinking_style="enable_thinking",
     ),
-    # Moonshot (月之暗面): Kimi K2.5 / K2.6 enforce temperature >= 1.0.
+    # Moonshot (monthpage): Kimi K2.5 / K2.6 enforce temperature >= 1.0.
     ProviderSpec(
         name="moonshot",
         keywords=("moonshot", "kimi"),
@@ -357,7 +357,7 @@ PROVIDERS: tuple[ProviderSpec, ...] = (
         backend="openai_compat",
         default_api_base="https://api.mistral.ai/v1",
     ),
-    # Step Fun (阶跃星辰): OpenAI-compatible API
+    # Step Fun (StepFun): OpenAI-compatible API
     ProviderSpec(
         name="stepfun",
         keywords=("stepfun", "step"),
@@ -367,7 +367,7 @@ PROVIDERS: tuple[ProviderSpec, ...] = (
         default_api_base="https://api.stepfun.com/v1",
         reasoning_as_content=True,
     ),
-    # Xiaomi MIMO (小米): OpenAI-compatible API
+    # Xiaomi MIMO (Xiaomi): OpenAI-compatible API
     ProviderSpec(
         name="xiaomi_mimo",
         keywords=("xiaomi_mimo", "mimo"),
@@ -438,7 +438,7 @@ PROVIDERS: tuple[ProviderSpec, ...] = (
         backend="openai_compat",
         default_api_base="https://api.groq.com/openai/v1",
     ),
-    # Qianfan (百度千帆): OpenAI-compatible API
+    # Qianfan (Baidu Qianfan): OpenAI-compatible API
     ProviderSpec(
         name="qianfan",
         keywords=("qianfan", "ernie"),

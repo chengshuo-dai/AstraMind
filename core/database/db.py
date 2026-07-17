@@ -7,7 +7,7 @@ import uuid
 from typing import Optional
 
 
-# ── 模型计价表（美元 / 1M tokens） ──
+# ── modelTable( / 1M tokens) ──
 MODEL_PRICING = {
     "deepseek-chat":     {"input": 0.27,   "output": 1.10,  "cached_input": 0.07},
     "deepseek-reasoner": {"input": 0.55,   "output": 2.19,  "cached_input": 0.07},
@@ -24,7 +24,7 @@ def estimate_tool_cost(
     completion_tokens: int = 0,
     cached_tokens: int = 0,
 ) -> float:
-    """根据模型单价估算美元费用。未知模型按 deepseek-v4-flash 计。"""
+    """model.Unknownmodel deepseek-v4-flash ."""
     pricing = MODEL_PRICING.get(model, MODEL_PRICING["deepseek-v4-flash"])
     actual_input = max(0, prompt_tokens - cached_tokens)
     input_cost = actual_input * pricing["input"] / 1_000_000
@@ -43,14 +43,14 @@ def get_db() -> "Database":
         with _db_lock:
             if _db_instance is None:
                 db_path = os.path.join(
-                    os.path.dirname(__file__), "..", "..", "data", "keji.db"
+                    os.path.dirname(__file__), "..", "..", "data", "astramind.db"
                 )
                 _db_instance = Database(db_path)
     return _db_instance
 
 
 class Database:
-    """SQLite 数据库 —— 持久化存储对话、文档、设置"""
+    """SQLite Database —— Chat, Document, Settings"""
 
     def __init__(self, db_path: str):
         os.makedirs(os.path.dirname(db_path), exist_ok=True)
@@ -71,7 +71,7 @@ class Database:
         conn.executescript("""
             CREATE TABLE IF NOT EXISTS conversations (
                 id TEXT PRIMARY KEY,
-                title TEXT DEFAULT '新对话',
+                title TEXT DEFAULT 'New Chat',
                 created_at REAL NOT NULL,
                 updated_at REAL NOT NULL,
                 message_count INTEGER DEFAULT 0
@@ -141,7 +141,7 @@ class Database:
             CREATE INDEX IF NOT EXISTS idx_documents_path ON documents(file_path);
             CREATE INDEX IF NOT EXISTS idx_documents_type ON documents(file_type);
 
-            -- 工具调用统计
+            -- Tool call stats
             CREATE TABLE IF NOT EXISTS tool_usage_log (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 session_id TEXT NOT NULL,
@@ -205,7 +205,7 @@ class Database:
             )
             conn.commit()
 
-    # ---- 用户管理 ----
+    # ---- UserAdmin ----
 
     def count_users(self) -> int:
         row = self._get_conn().execute("SELECT COUNT(*) AS c FROM users").fetchone()
@@ -305,12 +305,12 @@ class Database:
             "last_login_at": row.get("last_login_at"),
         }
 
-    # ---- 对话管理 ----
+    # ---- ChatAdmin ----
 
     def create_conversation(
         self,
         conv_id: str,
-        title: str = "新对话",
+        title: str = "New Chat",
         owner_user_id: str | None = None,
     ) -> dict:
         now = time.time()
@@ -329,11 +329,11 @@ class Database:
         return {"id": conv_id, "title": title, "created_at": now, "owner_user_id": owner_user_id}
 
     def ensure_conversation_owned(
-        self, conv_id: str, owner_user_id: str, title: str = "新对话"
+        self, conv_id: str, owner_user_id: str, title: str = "New Chat"
     ) -> dict:
         self.create_conversation(conv_id, title=title, owner_user_id=owner_user_id)
         conv = self.get_conversation(conv_id)
-        if conv and title and conv.get("title") in ("新对话", conv_id) and title != "新对话":
+        if conv and title and conv.get("title") in ("New Chat", conv_id) and title != "New Chat":
             self.rename_conversation(conv_id, title)
         return conv or {"id": conv_id}
 
@@ -425,7 +425,7 @@ class Database:
         ).fetchall()
         return [dict(r) for r in rows]
 
-    # ---- 文档管理 ----
+    # ---- DocumentAdmin ----
 
     def add_document(
         self,
@@ -503,7 +503,7 @@ class Database:
             "by_type": [dict(r) for r in by_type],
         }
 
-    # ---- 数据库配置管理 ----
+    # ---- DatabaseconfigurationAdmin ----
 
     def create_db_config(self, name: str, db_type: str, host: str, port: int,
                          database_name: str, username: str, password_encrypted: str = "") -> dict:
@@ -531,7 +531,7 @@ class Database:
         return dict(row) if row else None
 
     def get_decrypted_db_config(self, config_id: int) -> dict | None:
-        """获取数据库配置并解密密码"""
+        """DatabaseconfigurationPassword"""
         config = self.get_db_config(config_id)
         if not config:
             return None
@@ -542,8 +542,8 @@ class Database:
                 from cryptography.fernet import Fernet
                 from cryptography.hazmat.primitives import hashes
                 from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
-                machine_id = __import__("hashlib").md5(__import__("os").environ.get("COMPUTERNAME", "keji").encode()).hexdigest()
-                kdf = PBKDF2HMAC(algorithm=hashes.SHA256(), length=32, salt=b"keji-db-pwd", iterations=100000)
+                machine_id = __import__("hashlib").md5(__import__("os").environ.get("COMPUTERNAME", "astramind").encode()).hexdigest()
+                kdf = PBKDF2HMAC(algorithm=hashes.SHA256(), length=32, salt=b"astramind-db-pwd", iterations=100000)
                 key = base64.urlsafe_b64encode(kdf.derive(machine_id.encode()))
                 config["password"] = Fernet(key).decrypt(pwd_enc.encode()).decode()
             except Exception:
@@ -569,7 +569,7 @@ class Database:
         conn.execute("DELETE FROM database_configs WHERE id = ?", (config_id,))
         conn.commit()
 
-    # ---- 表元数据管理 ----
+    # ---- TabledataAdmin ----
 
     def save_table_metadata(self, config_id: int, table_name: str, columns: list,
                             primary_keys: list, foreign_keys: list, row_count: int = 0,
@@ -642,7 +642,7 @@ class Database:
         conn.execute("DELETE FROM table_metadata WHERE config_id = ?", (config_id,))
         conn.commit()
 
-    # ---- 设置管理 ----
+    # ---- SettingsAdmin ----
 
     def get_setting(self, key: str, default: str = "") -> str:
         conn = self._get_conn()
@@ -665,7 +665,7 @@ class Database:
         return {r["key"]: r["value"] for r in rows}
 
     # ═══════════════════════════════════════════════════════
-    # 工具调用统计
+    # Tool call stats
     # ═══════════════════════════════════════════════════════
 
     def log_tool_usage(
@@ -695,11 +695,11 @@ class Database:
         conn.commit()
 
     def get_tool_stats(self, days: int = 7) -> dict:
-        """获取指定天数内的工具调用统计"""
+        """countTool call stats"""
         cutoff = time.time() - days * 86400
         conn = self._get_conn()
 
-        # 按工具名汇总
+        # Tool name
         by_tool = conn.execute(
             """SELECT tool_name,
                       COUNT(*) as call_count,
@@ -717,7 +717,7 @@ class Database:
             (cutoff,),
         ).fetchall()
 
-        # 总体
+        # 
         totals = conn.execute(
             """SELECT COUNT(*) as total_calls,
                       SUM(CASE WHEN status='ok' THEN 1 ELSE 0 END) as success_count,
@@ -738,7 +738,7 @@ class Database:
         }
 
     def get_session_llm_usage(self, session_id: str) -> dict:
-        """按会话汇总 LLM API 实测 token（每次模型调用的 usage 累加）。"""
+        """session LLM API  token(modelcall usage )."""
         conn = self._get_conn()
         row = conn.execute(
             """SELECT COUNT(*) as llm_calls,
@@ -763,7 +763,7 @@ class Database:
         return d
 
     def get_cost_summary(self) -> dict:
-        """获取今日、本月、全部的成本汇总"""
+        """get cost summary for today, this month, and all time"""
         conn = self._get_conn()
         now = time.time()
         today_start = int(time.mktime(time.strptime(time.strftime("%Y-%m-%d 00:00:00"), "%Y-%m-%d %H:%M:%S")))
@@ -788,7 +788,7 @@ class Database:
         }
 
     def get_session_cost(self, session_id: str) -> dict:
-        """获取单个会话的成本"""
+        """get cost for one session"""
         conn = self._get_conn()
         row = conn.execute(
             """SELECT COUNT(*) as calls,
@@ -801,7 +801,7 @@ class Database:
         return dict(row) if row else {"calls": 0, "cost": 0.0, "prompt": 0, "completion": 0}
 
     # ═══════════════════════════════════════════════════════
-    # 审计日志
+    # audit log
     # ═══════════════════════════════════════════════════════
 
     def log_audit_event(

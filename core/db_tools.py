@@ -1,12 +1,12 @@
-"""数据库连接与管理工具 — 支持 SQLite / MySQL / PostgreSQL
+"""Databaseconnection and management tools — support SQLite / MySQL / PostgreSQL
 
-提供两个入口：
-1. @register_tool 装饰器注册，可通过 CLI 子进程或 nanobot 适配器调用
-2. 直接 import 函数给 SmartQueryService 使用
+provide two entrypoints: 
+1. @register_tool decorator registration, allow CLI subprocessor nanobot adaptercall
+2.  import count SmartQueryService Use
 
-连接管理策略：
-- nanobot 适配器：内存持久化（推荐）
-- CLI 子进程：JSON 文件持久化到 data/db_connections/
+connection management strategy: 
+- nanobot adapter: memory persistence(recommended)
+- CLI subprocess: JSON File data/db_connections/
 """
 
 import json
@@ -18,9 +18,9 @@ from typing import Optional
 
 from core.logger import setup_logger
 
-logger = setup_logger("keji.db_tools")
+logger = setup_logger("astramind.db_tools")
 
-# 连接持久化目录（CLI 子进程模式）
+# connection(CLI subprocessMode)
 _CONN_DIR = os.path.join(os.path.dirname(__file__), "..", "data", "db_connections")
 _CONN_LOCK = threading.Lock()
 
@@ -57,7 +57,7 @@ def _remove_conn(conn_id: str):
 
 
 def _get_mysql_connection(config: dict):
-    """创建 MySQL 连接"""
+    """create MySQL connection"""
     import pymysql
     return pymysql.connect(
         host=config["host"],
@@ -71,7 +71,7 @@ def _get_mysql_connection(config: dict):
 
 
 def _get_pg_connection(config: dict):
-    """创建 PostgreSQL 连接"""
+    """create PostgreSQL connection"""
     import psycopg2
     return psycopg2.connect(
         host=config["host"],
@@ -89,7 +89,7 @@ def _create_connection(config: dict):
         return _get_mysql_connection(config)
     elif db_type == "postgresql":
         return _get_pg_connection(config)
-    raise ValueError(f"不支持的数据库类型: {db_type}")
+    raise ValueError(f"unsupported database type: {db_type}")
 
 
 def _mysql_list_tables(conn) -> list[dict]:
@@ -112,7 +112,7 @@ def _pg_list_tables(conn) -> list[dict]:
 
 def db_connect(db_type: str = "mysql", host: str = "localhost", port: int = 3306,
                database: str = "", username: str = "", password: str = "") -> str:
-    """连接数据库，返回连接ID"""
+    """connect database, Returnconnection ID"""
     config = {"db_type": db_type, "host": host, "port": port,
               "database": database, "username": username, "password": password}
     try:
@@ -120,29 +120,29 @@ def db_connect(db_type: str = "mysql", host: str = "localhost", port: int = 3306
         conn_id = uuid.uuid4().hex[:12]
         _save_conn(conn_id, config)
         conn.close()
-        return f"✅ 数据库连接成功！连接ID: {conn_id}\n类型: {db_type} | 主机: {host}:{port} | 数据库: {database}"
+        return f"✅ Database connected!connection ID: {conn_id}\nType: {db_type} | host: {host}:{port} | Database: {database}"
     except Exception as e:
-        return f"❌ 数据库连接失败: {str(e)}"
+        return f"❌ Database connection failed: {str(e)}"
 
 
 def db_test_connection(db_type: str = "mysql", host: str = "localhost", port: int = 3306,
                        database: str = "", username: str = "", password: str = "") -> str:
-    """测试数据库连接是否可用"""
+    """Test whether the database connection is available"""
     config = {"db_type": db_type, "host": host, "port": port,
               "database": database, "username": username, "password": password}
     try:
         conn = _create_connection(config)
         conn.close()
-        return "✅ 连接测试成功！数据库连接可用。"
+        return "✅ Connection test succeeded!Databaseconnection available."
     except Exception as e:
-        return f"❌ 连接测试失败: {str(e)}"
+        return f"❌ connection test failed: {str(e)}"
 
 
 def db_list_tables(connection_id: str = "") -> str:
-    """列出数据库中的表"""
+    """columnlist database tables"""
     info = _load_conn(connection_id)
     if not info:
-        return "❌ 连接ID无效或已过期，请重新连接"
+        return "❌ Connection ID is invalid or expired; reconnect"
     try:
         conn = _create_connection(info)
         db_type = info.get("db_type", "mysql")
@@ -152,13 +152,13 @@ def db_list_tables(connection_id: str = "") -> str:
             tables = _pg_list_tables(conn)
         conn.close()
         if not tables:
-            return "数据库中没有表"
-        lines = [f"📋 共 {len(tables)} 个表："]
+            return "No tables in database"
+        lines = [f"📋 total {len(tables)} Table: "]
         for t in tables:
             lines.append(f"  - {t['table_name']}  ({t.get('table_type', 'TABLE')})")
         return "\n".join(lines)
     except Exception as e:
-        return f"❌ 获取表列表失败: {str(e)}"
+        return f"❌ Failed to get table list: {str(e)}"
 
 
 def _mysql_describe_table(conn, table_name: str) -> dict:
@@ -199,10 +199,10 @@ def _pg_describe_table(conn, table_name: str) -> dict:
 
 
 def db_describe_table(connection_id: str = "", table_name: str = "") -> str:
-    """获取表结构详情"""
+    """get table schema details"""
     info = _load_conn(connection_id)
     if not info:
-        return "❌ 连接ID无效或已过期，请重新连接"
+        return "❌ Connection ID is invalid or expired; reconnect"
     try:
         conn = _create_connection(info)
         db_type = info.get("db_type", "mysql")
@@ -212,33 +212,33 @@ def db_describe_table(connection_id: str = "", table_name: str = "") -> str:
             schema = _pg_describe_table(conn, table_name)
         conn.close()
 
-        lines = [f"📋 表: {schema['table_name']}"]
+        lines = [f"📋 Table: {schema['table_name']}"]
         if schema.get("table_comment"):
-            lines.append(f"  注释: {schema['table_comment']}")
+            lines.append(f"  comment: {schema['table_comment']}")
 
-        lines.append("\n  字段:")
+        lines.append("\n  Fields:")
         for col in schema["columns"]:
             nullable = "NULL" if col["is_nullable"] else "NOT NULL"
             comment = f" — {col.get('comment', '')}" if col.get('comment') else ""
             lines.append(f"    {col['column_name']}  ({col['data_type']})  {nullable}{comment}")
 
         if schema.get("primary_keys"):
-            lines.append(f"\n  主键: {', '.join(schema['primary_keys'])}")
+            lines.append(f"\n  Primary key: {', '.join(schema['primary_keys'])}")
         if schema.get("foreign_keys"):
-            lines.append("  外键:")
+            lines.append("  Foreign key:")
             for fk in schema["foreign_keys"]:
                 lines.append(f"    {fk['column']} → {fk['ref_table']}.{fk['ref_column']}")
 
         return "\n".join(lines)
     except Exception as e:
-        return f"❌ 获取表结构失败: {str(e)}"
+        return f"❌ Failed to get table schema: {str(e)}"
 
 
 def db_execute_query(connection_id: str = "", sql: str = "", limit: int = 100) -> str:
-    """执行 SQL 查询并返回结果"""
+    """Execute SQL query and return results"""
     info = _load_conn(connection_id)
     if not info:
-        return "❌ 连接ID无效或已过期，请重新连接"
+        return "❌ Connection ID is invalid or expired; reconnect"
     try:
         conn = _create_connection(info)
         cursor = conn.cursor()
@@ -250,8 +250,8 @@ def db_execute_query(connection_id: str = "", sql: str = "", limit: int = 100) -
             if cursor.description:
                 columns = [desc[0] for desc in cursor.description]
                 rows = cursor.fetchall()
-                # 格式化结果
-                result_lines = [f"📊 查询结果 ({len(rows)} 行, {len(columns)} 列):"]
+                # Format result
+                result_lines = [f"📊 QueryResult ({len(rows)} row, {len(columns)} column):"]
                 result_lines.append("  " + " | ".join(f"{c[:20]}" for c in columns))
                 result_lines.append("  " + "-" * min(80, len(columns) * 22))
                 for row in rows[:50]:
@@ -266,28 +266,28 @@ def db_execute_query(connection_id: str = "", sql: str = "", limit: int = 100) -
                             vals.append(s)
                     result_lines.append("  " + " | ".join(vals))
                 if len(rows) > 50:
-                    result_lines.append(f"  ... 仅显示前 50 行, 共 {len(rows)} 行")
+                    result_lines.append(f"  ... showing only first 50 rows, total {len(rows)} row")
                 return "\n".join(result_lines)
             else:
-                return f"✅ 查询执行成功，影响 {cursor.rowcount} 行"
+                return f"✅ QueryExecuteSuccess, affected {cursor.rowcount} row"
         finally:
             cursor.close()
             conn.close()
     except Exception as e:
-        return f"❌ 查询执行失败: {str(e)}"
+        return f"❌ QueryExecution failed: {str(e)}"
 
 
 def db_disconnect(connection_id: str = "") -> str:
-    """断开数据库连接"""
+    """Disconnect database"""
     _remove_conn(connection_id)
-    return f"✅ 连接 {connection_id} 已断开"
+    return f"✅ connection {connection_id} disconnected"
 
 
 def db_get_schema_full(connection_id: str = "", table_name: str = "") -> dict:
-    """获取完整表结构（返回dict，供智能问数服务使用，不经过CLI）"""
+    """get complete table schema(Returndict, smart query serviceUse, CLI)"""
     info = _load_conn(connection_id)
     if not info:
-        return {"error": "连接无效"}
+        return {"error": "invalid connection"}
     try:
         conn = _create_connection(info)
         db_type = info.get("db_type", "mysql")
@@ -302,7 +302,7 @@ def db_get_schema_full(connection_id: str = "", table_name: str = "") -> dict:
 
 
 def db_get_tables_list(connection_id: str = "") -> list[dict]:
-    """获取表列表（返回dict列表，供智能问数服务使用）"""
+    """get table list(Returndictlist, smart query serviceUse)"""
     info = _load_conn(connection_id)
     if not info:
         return []
@@ -319,20 +319,20 @@ def db_get_tables_list(connection_id: str = "") -> list[dict]:
         return []
 
 
-# ---- 注册为科吉工具（通过 @register_tool 装饰器） ----
+# ---- AstraMindTools(allow @register_tool decorator) ----
 
 from core.tools import register_tool  # noqa: E402
 
 register_tool(
     name="db_connect",
-    description="连接数据库（MySQL/PostgreSQL），返回连接ID",
+    description="Connect to a database (MySQL/PostgreSQL) and return a connection ID",
     parameters={
-        "db_type": {"type": "string", "description": "数据库类型: mysql 或 postgresql"},
-        "host": {"type": "string", "description": "主机地址，默认 localhost"},
-        "port": {"type": "integer", "description": "端口，MySQL默认3306，PostgreSQL默认5432"},
-        "database": {"type": "string", "description": "数据库名称"},
-        "username": {"type": "string", "description": "用户名"},
-        "password": {"type": "string", "description": "密码"},
+        "db_type": {"type": "string", "description": "Database type: mysql or postgresql"},
+        "host": {"type": "string", "description": "Host address, default localhost"},
+        "port": {"type": "integer", "description": "Port, MySQL3306, PostgreSQL5432"},
+        "database": {"type": "string", "description": "Database name"},
+        "username": {"type": "string", "description": "Username"},
+        "password": {"type": "string", "description": "Password"},
     },
     category="database",
     timeout=15,
@@ -340,9 +340,9 @@ register_tool(
 
 register_tool(
     name="db_list_tables",
-    description="列出数据库中的所有表",
+    description="List all database tables",
     parameters={
-        "connection_id": {"type": "string", "description": "数据库连接ID"},
+        "connection_id": {"type": "string", "description": "Database connection ID"},
     },
     category="database",
     timeout=15,
@@ -350,10 +350,10 @@ register_tool(
 
 register_tool(
     name="db_describe_table",
-    description="查看表结构详情（字段名、类型、主键、外键等）",
+    description="view table schema details(Fieldsname, Type, Primary key, Foreign keyetc.)",
     parameters={
-        "connection_id": {"type": "string", "description": "数据库连接ID"},
-        "table_name": {"type": "string", "description": "表名"},
+        "connection_id": {"type": "string", "description": "Database connection ID"},
+        "table_name": {"type": "string", "description": "Table name"},
     },
     category="database",
     timeout=15,
@@ -361,11 +361,11 @@ register_tool(
 
 register_tool(
     name="db_execute_query",
-    description="执行 SQL 查询语句并返回结果",
+    description="Execute SQL Querystatement and return results",
     parameters={
-        "connection_id": {"type": "string", "description": "数据库连接ID"},
-        "sql": {"type": "string", "description": "SQL 查询语句，如 SELECT * FROM users"},
-        "limit": {"type": "integer", "description": "返回行数上限，默认100"},
+        "connection_id": {"type": "string", "description": "Database connection ID"},
+        "sql": {"type": "string", "description": "SQL Querystatement, for example SELECT * FROM users"},
+        "limit": {"type": "integer", "description": "Maximum returned rows, default 100"},
     },
     category="database",
     timeout=60,
@@ -373,14 +373,14 @@ register_tool(
 
 register_tool(
     name="db_test_connection",
-    description="测试数据库连接是否可用",
+    description="Test whether the database connection is available",
     parameters={
-        "db_type": {"type": "string", "description": "数据库类型"},
-        "host": {"type": "string", "description": "主机地址"},
-        "port": {"type": "integer", "description": "端口"},
-        "database": {"type": "string", "description": "数据库名称"},
-        "username": {"type": "string", "description": "用户名"},
-        "password": {"type": "string", "description": "密码"},
+        "db_type": {"type": "string", "description": "Database type"},
+        "host": {"type": "string", "description": "Host address"},
+        "port": {"type": "integer", "description": "Port"},
+        "database": {"type": "string", "description": "Database name"},
+        "username": {"type": "string", "description": "Username"},
+        "password": {"type": "string", "description": "Password"},
     },
     category="database",
     timeout=15,
@@ -388,9 +388,9 @@ register_tool(
 
 register_tool(
     name="db_disconnect",
-    description="断开数据库连接",
+    description="Disconnect database",
     parameters={
-        "connection_id": {"type": "string", "description": "数据库连接ID"},
+        "connection_id": {"type": "string", "description": "Database connection ID"},
     },
     category="database",
     timeout=5,

@@ -12,18 +12,18 @@ import requests
 
 from core.logger import setup_logger
 
-# CLI 调度器路径
+# CLI dispatcherPath
 _CLI_PATH = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "cli.py"))
 
-logger = setup_logger("keji.tools")
+logger = setup_logger("astramind.tools")
 
-# 工具注册表
+# ToolsTable
 _tool_registry: dict[str, dict] = {}
 
-# 工具线程池
+# Tools
 _executor = ThreadPoolExecutor(max_workers=8)
 
-# 安全的数学表达式求值
+# countTable
 _SAFE_OPERATORS = {
     ast.Add: operator.add,
     ast.Sub: operator.sub,
@@ -47,10 +47,10 @@ def register_tool(
     category: str = "general",
     timeout: int = 30,
 ):
-    """装饰器：注册工具到全局注册表
+    """decorator: ToolsTable
 
-    用法:
-        @register_tool("get_time", "获取当前时间", {}, category="utility", timeout=10)
+    Usage:
+        @register_tool("get_time", "get current time", {}, category="utility", timeout=10)
         def get_time():
             ...
     """
@@ -90,9 +90,9 @@ def list_tools(enabled: Optional[list[str]] = None) -> list[dict]:
 def get_tools_prompt(enabled: Optional[list[str]] = None) -> str:
     tools = list_tools(enabled)
     if not tools:
-        return "当前没有可用工具。"
+        return "firstavailableTools."
 
-    lines = ["可用工具列表（通过 function calling 调用）："]
+    lines = ["availableTool list(allow function calling call): "]
     for t in tools:
         params_desc = json.dumps(t["parameters"], ensure_ascii=False)
         lines.append(
@@ -102,10 +102,10 @@ def get_tools_prompt(enabled: Optional[list[str]] = None) -> str:
 
 
 def call_tool(tool_name: str, **kwargs) -> str:
-    """通过 CLI 进程调用工具，带超时控制"""
+    """allow CLI processCalling tool, timeout"""
     meta = get_tool(tool_name)
     if meta is None:
-        return f"错误：工具「{tool_name}」不存在"
+        return f"Error: tool'{tool_name}'does not exist"
 
     timeout = meta.get("timeout", 30)
     args_json = json.dumps(kwargs, ensure_ascii=False)
@@ -118,18 +118,18 @@ def call_tool(tool_name: str, **kwargs) -> str:
             env={**os.environ, "PYTHONIOENCODING": "utf-8"},
         )
     except subprocess.TimeoutExpired:
-        return f"错误：工具「{tool_name}」执行超时（{timeout}秒）"
+        return f"Error: tool'{tool_name}'Execution timed out({timeout})"
     except FileNotFoundError:
-        return f"错误：找不到 CLI 调度器 {_CLI_PATH}"
+        return f"Error:  CLI dispatcher {_CLI_PATH}"
     except OSError as e:
-        return f"CLI 进程启动失败：{e}"
+        return f"CLI processstartfailed: {e}"
 
-    # 从 stdout 中提取结果：优先找含 "ok" 键的 JSON 行，避免误匹配日志行
+    #  stdout inextractResult: preferincluding "ok" key JSON row, matchlogsrow
     output = None
     stdout_text = (proc.stdout or "").strip()
     if stdout_text:
         lines = stdout_text.splitlines()
-        # 第一遍：从末尾向前找含 "ok" 键的行（真正的结果）
+        # first: firstincluding "ok" keyrow(Result)
         for line in reversed(lines):
             line = line.strip()
             if not line:
@@ -141,7 +141,7 @@ def call_tool(tool_name: str, **kwargs) -> str:
                     break
             except json.JSONDecodeError:
                 continue
-        # 第二遍：没找到含 "ok" 的，再找任意合法 JSON（兜底）
+        # No.: including "ok" ,  JSON()
         if output is None:
             for line in reversed(lines):
                 line = line.strip()
@@ -155,22 +155,22 @@ def call_tool(tool_name: str, **kwargs) -> str:
 
     if output is None:
         stderr_tail = proc.stderr.strip()[-200:] if proc.stderr else ""
-        return f"CLI 输出解析失败（exit={proc.returncode}）: {stderr_tail}"
+        return f"CLI OutputParsefailed(exit={proc.returncode}): {stderr_tail}"
 
     if output.get("ok"):
         result = str(output["result"])
         logger.info("Tool call: %s -> %d chars (CLI)", tool_name, len(result))
         return result
     else:
-        err = output.get("error", "未知错误")
+        err = output.get("error", "Unknown error")
         logger.error("Tool error: %s -> %s", tool_name, err)
-        return f"工具执行出错：{err}"
+        return f"ToolsExecuteError: {err}"
 
 
 def call_tools_parallel(calls: list[dict]) -> list[dict]:
-    """并行执行多个工具调用，返回结果列表"""
+    """rowExecuteTool call, ReturnResultlist"""
     if len(calls) <= 1:
-        # 单个工具直接调
+        # Tools
         return [_exec_one(c) for c in calls]
 
     futures = {}
@@ -183,7 +183,7 @@ def call_tools_parallel(calls: list[dict]) -> list[dict]:
         try:
             results[idx] = future.result(timeout=60)
         except FutTimeout:
-            results[idx] = {"tool": calls[idx].get("name", "unknown"), "result": "执行超时"}
+            results[idx] = {"tool": calls[idx].get("name", "unknown"), "result": "Execution timed out"}
     return results
 
 
@@ -191,7 +191,7 @@ def _exec_one(call: dict) -> dict:
     name = call.get("name", "")
     args = call.get("arguments", {})
 
-    # 如果模型把参数传成了数组，按工具参数名顺序映射到命名参数
+    # such asmodelparametercountgroup, Toolsparameter namenameparameter
     if isinstance(args, list):
         meta = get_tool(name)
         if meta:
@@ -210,17 +210,17 @@ def _exec_one(call: dict) -> dict:
 
 
 def truncate_result(result: str, max_chars: int = 2000) -> str:
-    """截断过长结果，避免撑爆上下文"""
+    """Result, """
     if len(result) <= max_chars:
         return result
-    return result[:max_chars] + f"\n... (结果过长，已截断前 {max_chars} 字符，完整内容 {len(result)} 字符)"
+    return result[:max_chars] + f"\n... (Result, first {max_chars} characters, full content {len(result)} characters)"
 
 
-# ---- 内置工具 ----
+# ---- Tools ----
 
 @register_tool(
     name="get_time",
-    description="获取当前日期和时间",
+    description="firstDateandtime",
     parameters={},
     category="utility",
     timeout=5,
@@ -231,8 +231,8 @@ def get_time() -> str:
 
 @register_tool(
     name="calculator",
-    description="安全地计算数学表达式，支持 +-*/% ** 和 abs/round/min/max/int/float",
-    parameters={"expr": {"type": "string", "description": "数学表达式，如 1+2*3"}},
+    description="countTable, support +-*/% ** and abs/round/min/max/int/float",
+    parameters={"expr": {"type": "string", "description": "countTable, such as 1+2*3"}},
     category="utility",
     timeout=5,
 )
@@ -245,35 +245,35 @@ def calculator(expr: str) -> str:
         if isinstance(node, ast.BinOp):
             op = _SAFE_OPERATORS.get(type(node.op))
             if op is None:
-                raise ValueError(f"不允许的运算符: {type(node.op).__name__}")
+                raise ValueError(f": {type(node.op).__name__}")
             return op(_eval(node.left), _eval(node.right))
         if isinstance(node, ast.UnaryOp):
             op = _SAFE_OPERATORS.get(type(node.op))
             if op is None:
-                raise ValueError(f"不允许的一元运算符: {type(node.op).__name__}")
+                raise ValueError(f": {type(node.op).__name__}")
             return op(_eval(node.operand))
         if isinstance(node, ast.Call):
             if node.func.id not in _SAFE_FUNCS:
-                raise ValueError(f"不允许的函数: {node.func.id}")
+                raise ValueError(f"count: {node.func.id}")
             args = [_eval(a) for a in node.args]
             return _SAFE_FUNCS[node.func.id](*args)
-        raise ValueError(f"不支持的表达式类型: {type(node).__name__}")
+        raise ValueError(f"supportTableType: {type(node).__name__}")
 
     try:
         tree = ast.parse(expr.strip(), mode="eval")
         result = _eval(tree)
-        return f"计算结果：{result}"
+        return f"Result: {result}"
     except Exception as e:
-        return f"计算错误：{str(e)}"
+        return f"Error: {str(e)}"
 
 
 @register_tool(
     name="read_file",
-    description="读取电脑上的文本文件内容（支持完整路径或相对于 knowledge 目录的路径）",
+    description="ReadtextFileContent(supportPathor knowledge Path)",
     parameters={
-        "filename": {"type": "string", "description": "文件路径，如 C:\\Users\\xxx\\Desktop\\note.txt 或 info.txt"},
-        "path": {"type": "string", "description": "文件路径（filename 的别名）"},
-        "file_path": {"type": "string", "description": "文件路径（filename 的别名）"},
+        "filename": {"type": "string", "description": "File path, such as C:\\Users\\xxx\\Desktop\\note.txt or info.txt"},
+        "path": {"type": "string", "description": "File path(filename name)"},
+        "file_path": {"type": "string", "description": "File path(filename name)"},
     },
     category="io",
     timeout=10,
@@ -286,12 +286,12 @@ def read_file(filename: str = "", path: str = "", file_path: str = "", filepath:
     if filepath and not filename:
         filename = filepath
     if not filename:
-        return "错误：请提供文件路径"
-    # 先尝试作为完整路径
+        return "Error: provide a file path"
+    # tryPath
     if os.path.isfile(filename):
         file_path = os.path.abspath(filename)
     else:
-        # 回退到 knowledge 目录
+        # fallback knowledge 
         base_dir = os.path.abspath(
             os.path.join(os.path.dirname(__file__), "..", "knowledge")
         )
@@ -300,32 +300,32 @@ def read_file(filename: str = "", path: str = "", file_path: str = "", filepath:
     try:
         with open(file_path, "r", encoding="utf-8") as f:
             content = f.read()
-        return f"文件「{os.path.basename(file_path)}」内容：\n{content}"
+        return f"File'{os.path.basename(file_path)}'Content: \n{content}"
     except FileNotFoundError:
-        return f"错误：文件「{filename}」不存在"
+        return f"Error: File'{filename}'does not exist"
     except PermissionError:
-        return f"错误：无权限读取文件「{filename}」"
+        return f"Error: permissionRead file'{filename}'"
     except Exception as e:
-        return f"读取文件出错：{str(e)}"
+        return f"Read fileError: {str(e)}"
 
 
 @register_tool(
     name="web_search",
-    description="搜索网页内容，获取实时信息",
+    description="pageContent, information",
     parameters={
-        "query": {"type": "string", "description": "搜索关键词"},
-        "max_results": {"type": "integer", "description": "最大结果数，默认3"},
+        "query": {"type": "string", "description": "search keyword"},
+        "max_results": {"type": "integer", "description": "Resultcount, 3"},
     },
     category="web",
     timeout=20,
 )
 def web_search(query: str, max_results: int = 3) -> str:
     url = f"https://html.duckduckgo.com/html/?q={query}"
-    headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) KejiAgent/1.0"}
+    headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AstraMindAgent/1.0"}
     try:
         resp = requests.get(url, headers=headers, timeout=15)
         resp.raise_for_status()
-        # 简单提取文字内容
+        # extractContent
         from html.parser import HTMLParser
 
         class TextExtractor(HTMLParser):
@@ -352,16 +352,16 @@ def web_search(query: str, max_results: int = 3) -> str:
         extractor.feed(resp.text)
         results = extractor.texts[:max_results * 2]
         if not results:
-            return f"搜索「{query}」未找到相关内容"
-        return f"搜索「{query}」结果：\n" + "\n---\n".join(results)
+            return f"'{query}'no related content found"
+        return f"'{query}'Result: \n" + "\n---\n".join(results)
     except Exception as e:
-        return f"网页搜索出错：{str(e)}"
+        return f"pageError: {str(e)}"
 
 
-# 导入扩展工具（触发装饰器注册）
+# Tools(decorator registration)
 from core import new_tools  # noqa: F401
 
-# 导入新工具模块 — 仅用于触发装饰器注册
+# Tools — decorator registration
 from core import archive_tools  # noqa: F401
 from core import ocr_tools  # noqa: F401
 from core import email_tools  # noqa: F401

@@ -1,0 +1,1 @@
+AstraMind Agent is a local AI assistant with a FastAPI backend, browser chat UI, multi-user authentication, shared file workspaces, optional knowledge retrieval, database tools, and MCP integrations. It is designed as a practical personal AI-agent project that can be extended into a portfolio-grade assistant.

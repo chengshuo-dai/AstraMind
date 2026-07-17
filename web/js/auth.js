@@ -1,7 +1,7 @@
-/** 登录与管理页入口 */
+/** Sign inAdmin page */
 
 function formatApiDetail(data) {
-  if (!data) return '请求失败';
+  if (!data) return 'Request failed';
   var d = data.detail;
   if (typeof d === 'string') return d;
   if (Array.isArray(d)) {
@@ -11,7 +11,7 @@ function formatApiDetail(data) {
       return loc + (x.msg || JSON.stringify(x));
     }).join('\n');
   }
-  return String(d || data.message || '请求失败');
+  return String(d || data.message || 'Request failed');
 }
 
 function showLoginOverlay(msg) {
@@ -32,7 +32,7 @@ function hideLoginOverlay() {
 }
 
 function updateUserChrome() {
-  var u = window.kejiCurrentUser;
+  var u = window.astraMindCurrentUser;
   var bar = document.getElementById('userBar');
   var adminNav = document.getElementById('navAdmin');
   if (bar) {
@@ -41,7 +41,7 @@ function updateUserChrome() {
     if (nameEl) nameEl.textContent = u ? (u.display_name || u.username) : '';
     var roleEl = document.getElementById('userRoleBadge');
     if (roleEl) {
-      roleEl.textContent = u && u.role === 'admin' ? '管理员' : (u && u.role === 'readonly' ? '只读' : '成员');
+      roleEl.textContent = u && u.role === 'admin' ? 'Administrator' : (u && u.role === 'readonly' ? 'Read-only' : 'Member');
       roleEl.className = 'user-role-badge role-' + (u ? u.role : 'member');
     }
   }
@@ -50,22 +50,22 @@ function updateUserChrome() {
   if (setNav) setNav.style.display = u && u.role === 'admin' ? '' : 'none';
 }
 
-function logoutKeji() {
-  setKejiToken('');
-  window.kejiCurrentUser = null;
-  window.kejiAuthReady = false;
+function logoutAstraMind() {
+  setAstraMindToken('');
+  window.astraMindCurrentUser = null;
+  window.astraMindAuthReady = false;
   showLoginOverlay();
 }
 
-function clearKejiLocalAuth() {
-  setKejiToken('');
-  setKejiApiKey('');
-  window.kejiCurrentUser = null;
-  window.kejiAuthReady = false;
+function clearAstraMindLocalAuth() {
+  setAstraMindToken('');
+  setAstraMindApiKey('');
+  window.astraMindCurrentUser = null;
+  window.astraMindAuthReady = false;
   var err = document.getElementById('loginError');
   if (err) err.textContent = '';
-  if (typeof toast === 'function') toast('已清除本地登录信息，请重新输入账号密码', 'success');
-  else alert('已清除本地登录信息，请重新登录');
+  if (typeof toast === 'function') toast('Sign ininformation, Password', 'success');
+  else alert('Sign ininformation, Sign in');
 }
 
 async function initAuth() {
@@ -73,39 +73,39 @@ async function initAuth() {
     var res = await fetch('/api/security/status');
     var data = await res.json();
     if (!data.auth_enabled) {
-      window.kejiAuthReady = true;
+      window.astraMindAuthReady = true;
       hideLoginOverlay();
       return;
     }
     if (data.authenticated && data.user) {
-      window.kejiCurrentUser = data.user;
-      window.kejiAuthReady = true;
+      window.astraMindCurrentUser = data.user;
+      window.astraMindAuthReady = true;
       hideLoginOverlay();
       updateUserChrome();
       if (typeof loadModelSettings === 'function') loadModelSettings();
       return;
     }
-    var token = getKejiToken();
+    var token = getAstraMindToken();
     if (token) {
       var meRes = await fetch('/api/auth/me', {
         headers: { Authorization: 'Bearer ' + token },
       });
       if (meRes.ok) {
         var me = await meRes.json();
-        window.kejiCurrentUser = me.user;
-        window.kejiAuthReady = true;
+        window.astraMindCurrentUser = me.user;
+        window.astraMindAuthReady = true;
         hideLoginOverlay();
         updateUserChrome();
         if (typeof loadModelSettings === 'function') loadModelSettings();
         return;
       }
-      setKejiToken('');
+      setAstraMindToken('');
     }
     var err0 = document.getElementById('loginError');
     if (err0) err0.textContent = '';
     showLoginOverlay();
   } catch (e) {
-    showLoginOverlay('无法连接服务，请确认科吉已启动');
+    showLoginOverlay('connectionservice, confirmAstraMindstart');
   }
 }
 
@@ -119,11 +119,11 @@ function bindLoginForm() {
     var pass = document.getElementById('loginPassword').value;
     var err = document.getElementById('loginError');
     if (!user || !pass) {
-      if (err) err.textContent = '请输入用户名和密码';
+      if (err) err.textContent = 'UsernameandPassword';
       return;
     }
     if (err) err.textContent = '';
-    setKejiToken('');
+    setAstraMindToken('');
     try {
       var res = await fetch('/api/auth/login', {
         method: 'POST',
@@ -133,35 +133,35 @@ function bindLoginForm() {
       var data = {};
       try { data = await res.json(); } catch (e) { /* ignore */ }
       if (!res.ok) {
-        if (err) err.textContent = formatApiDetail(data) || ('登录失败 (HTTP ' + res.status + ')');
+        if (err) err.textContent = formatApiDetail(data) || ('Sign infailed (HTTP ' + res.status + ')');
         return;
       }
       if (!data.token) {
-        if (err) err.textContent = '登录响应异常（无 token），请重启服务后重试';
+        if (err) err.textContent = 'Sign in( token), service';
         return;
       }
-      setKejiToken(data.token);
-      window.kejiCurrentUser = data.user;
-      window.kejiAuthReady = true;
-      window.kejiJustLoggedIn = true;
-      setTimeout(function() { window.kejiJustLoggedIn = false; }, 3000);
+      setAstraMindToken(data.token);
+      window.astraMindCurrentUser = data.user;
+      window.astraMindAuthReady = true;
+      window.astraMindJustLoggedIn = true;
+      setTimeout(function() { window.astraMindJustLoggedIn = false; }, 3000);
       hideLoginOverlay();
       updateUserChrome();
       if (typeof loadModelSettings === 'function') loadModelSettings();
       if (typeof checkStatus === 'function') checkStatus();
     } catch (e) {
-      if (err) err.textContent = '网络错误';
+      if (err) err.textContent = 'Network error';
     }
   });
 }
 
-// ---- 管理页 ----
+// ---- Admin page ----
 
 var _adminUsersCache = [];
 var _adminConvCount = 0;
 
 function adminRoleLabel(role) {
-  return { admin: '管理员', member: '成员', readonly: '只读' }[role] || role;
+  return { admin: 'Administrator', member: 'Member', readonly: 'Read-only' }[role] || role;
 }
 
 function adminRoleIcon(role) {
@@ -182,7 +182,7 @@ function updateAdminStats() {
 
 function renderAdminUserCard(u) {
   var active = u.is_active;
-  var canDelete = u.id !== (window.kejiCurrentUser && window.kejiCurrentUser.id);
+  var canDelete = u.id !== (window.astraMindCurrentUser && window.astraMindCurrentUser.id);
   return '<div class="admin-user-card">' +
     '<div class="admin-user-card-main">' +
     '<div class="admin-user-avatar">' + adminRoleIcon(u.role) + '</div>' +
@@ -192,38 +192,38 @@ function renderAdminUserCard(u) {
     '<span class="text-muted">@' + escHtml(u.username) + '</span>' +
     '<span class="admin-role-badge role-' + escHtml(u.role) + '">' + adminRoleLabel(u.role) + '</span>' +
     '<span><span class="admin-status-dot ' + (active ? 'on' : 'off') + '"></span>' +
-    (active ? '已启用' : '已禁用') + '</span>' +
+    (active ? 'enabled' : '') + '</span>' +
     '</div></div></div>' +
     '<div class="admin-user-actions">' +
-    '<select data-uid="' + u.id + '" class="admin-role-select" onchange="adminChangeRole(this)" title="角色">' +
+    '<select data-uid="' + u.id + '" class="admin-role-select" onchange="adminChangeRole(this)" title="role">' +
     ['admin', 'member', 'readonly'].map(function(r) {
       return '<option value="' + r + '"' + (u.role === r ? ' selected' : '') + '>' + adminRoleLabel(r) + '</option>';
     }).join('') +
     '</select>' +
     '<button class="btn btn-sm btn-outline" onclick="adminToggleActive(\'' + u.id + '\',' + (active ? 'false' : 'true') + ')">' +
-    (active ? '禁用' : '启用') + '</button>' +
-    '<button class="btn btn-sm btn-outline" onclick="adminResetPassword(\'' + u.id + '\')">重置密码</button>' +
+    (active ? '' : '') + '</button>' +
+    '<button class="btn btn-sm btn-outline" onclick="adminResetPassword(\'' + u.id + '\')">Password</button>' +
     (canDelete ?
-      '<button class="btn btn-sm btn-danger" onclick="adminDeleteUser(\'' + u.id + '\')">删除</button>' : '') +
+      '<button class="btn btn-sm btn-danger" onclick="adminDeleteUser(\'' + u.id + '\')">Delete</button>' : '') +
     '</div></div>';
 }
 
 function _adminApiError(res, data) {
-  if (res.status === 401) return '未登录或登录已失效，请重新登录后再打开管理页';
-  if (res.status === 403) return '需要管理员权限';
-  return formatApiDetail(data) || ('加载失败 (HTTP ' + res.status + ')');
+  if (res.status === 401) return 'Please sign in to open the admin page.';
+  if (res.status === 403) return 'administrator permission required';
+  return formatApiDetail(data) || ('Load failed (HTTP ' + res.status + ')');
 }
 
 async function loadAdminUsers() {
   var box = document.getElementById('adminUserList');
   if (!box) return;
-  if (!getKejiToken()) {
-    box.innerHTML = '<div class="admin-empty">请先登录管理员账号</div>';
+  if (!getAstraMindToken()) {
+    box.innerHTML = '<div class="admin-Clear">Sign in as an administrator.</div>';
     return;
   }
-  box.innerHTML = '<div class="loading"><div class="spinner"></div>加载中...</div>';
+  box.innerHTML = '<div class="loading"><div class="spinner"></div>Loading...</div>';
   try {
-    var res = await kejiFetch('/api/admin/users');
+    var res = await astraMindFetch('/api/admin/users');
     var data = {};
     try { data = await res.json(); } catch (e) { /* ignore */ }
     if (!res.ok) throw new Error(_adminApiError(res, data));
@@ -231,20 +231,20 @@ async function loadAdminUsers() {
     _adminUsersCache = users;
     updateAdminStats();
     var countEl = document.getElementById('adminUserCount');
-    if (countEl) countEl.textContent = users.length ? '共 ' + users.length + ' 人' : '';
+    if (countEl) countEl.textContent = users.length ? 'total ' + users.length : '';
     if (!users.length) {
-      box.innerHTML = '<div class="admin-empty">暂无用户，请在上方创建</div>';
+      box.innerHTML = '<div class="admin-Clear">No users yet. Create one above.</div>';
       return;
     }
     box.innerHTML = users.map(renderAdminUserCard).join('');
   } catch (e) {
-    box.innerHTML = '<div class="admin-empty">' + escHtml(e.message || '加载失败') + '</div>';
+    box.innerHTML = '<div class="admin-Clear">' + escHtml(e.message || 'Load failed') + '</div>';
   }
 }
 
 async function adminChangeRole(sel) {
   var uid = sel.getAttribute('data-uid');
-  await kejiFetch('/api/admin/users/' + uid, {
+  await astraMindFetch('/api/admin/users/' + uid, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ role: sel.value }),
@@ -252,7 +252,7 @@ async function adminChangeRole(sel) {
 }
 
 async function adminToggleActive(uid, active) {
-  await kejiFetch('/api/admin/users/' + uid, {
+  await astraMindFetch('/api/admin/users/' + uid, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ is_active: active }),
@@ -263,28 +263,28 @@ async function adminToggleActive(uid, active) {
 async function adminDeleteUser(uid) {
   var u = _adminUsersCache.find(function(x) { return x.id === uid; });
   var name = u ? (u.display_name || u.username) : uid;
-  if (!confirm('确定删除用户「' + name + '」？其对话记录也会一并删除。')) return;
-  var res = await kejiFetch('/api/admin/users/' + uid, { method: 'DELETE' });
+  if (!confirm('Delete user "' + name + '"? Conversation records will also be deleted.')) return;
+  var res = await astraMindFetch('/api/admin/users/' + uid, { method: 'DELETE' });
   var data = {};
   try { data = await res.json(); } catch (e) { /* ignore */ }
   if (!res.ok) {
-    alert(formatApiDetail(data) || '删除失败');
+    alert(formatApiDetail(data) || 'Delete failed');
     return;
   }
-  if (typeof toast === 'function') toast(data.message || '已删除', 'success');
+  if (typeof toast === 'function') toast(data.message || 'Deleted', 'success');
   loadAdminUsers();
   loadAdminConversations();
 }
 
 async function adminResetPassword(uid) {
-  var pw = prompt('输入新密码（至少 6 位）');
+  var pw = prompt('Password(at least 6 characters)');
   if (!pw || pw.length < 6) return;
-  await kejiFetch('/api/admin/users/' + uid, {
+  await astraMindFetch('/api/admin/users/' + uid, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ password: pw }),
   });
-  alert('密码已更新');
+  alert('Password updated');
 }
 
 async function adminCreateUser() {
@@ -293,19 +293,19 @@ async function adminCreateUser() {
   var r = document.getElementById('adminNewRole').value;
   var d = document.getElementById('adminNewDisplay').value.trim();
   if (!u || !p) {
-    alert('请填写用户名和密码');
+    alert('Username and password are required.');
     return;
   }
   if (u.length < 2) {
-    alert('用户名至少 2 个字符');
+    alert('Username must be at least 2 characters.');
     return;
   }
   if (p.length < 6) {
-    alert('密码至少 6 位（后端校验要求）');
+    alert('Password must be at least 6 characters.');
     return;
   }
   try {
-    var res = await kejiFetch('/api/admin/users', {
+    var res = await astraMindFetch('/api/admin/users', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ username: u, password: p, role: r, display_name: d || u }),
@@ -314,38 +314,38 @@ async function adminCreateUser() {
     try { data = await res.json(); } catch (e) { /* ignore */ }
     if (!res.ok) {
       if (res.status === 403) {
-        alert('需要管理员账号登录后才能创建用户（侧栏应有「管理」菜单）');
+        alert('Sign in as an administrator to create users.');
         return;
       }
-      alert(formatApiDetail(data) || ('创建失败 (HTTP ' + res.status + ')'));
+      alert(formatApiDetail(data) || ('creation failed (HTTP ' + res.status + ')'));
       return;
     }
     document.getElementById('adminNewUsername').value = '';
     document.getElementById('adminNewPassword').value = '';
     document.getElementById('adminNewDisplay').value = '';
     if (typeof toast === 'function') {
-      toast('用户「' + u + '」已创建', 'success');
+      toast('User "' + u + '" created', 'success');
     } else {
-      alert('用户「' + u + '」已创建');
+      alert('User "' + u + '" created');
     }
     loadAdminUsers();
   } catch (e) {
-    alert('创建失败：' + (e.message || '网络错误'));
+    alert('creation failed: ' + (e.message || 'Network error'));
   }
 }
 
 async function loadAdminConversations() {
   var box = document.getElementById('adminConvList');
   if (!box) return;
-  if (!getKejiToken()) {
-    box.innerHTML = '<div class="admin-empty">请先登录</div>';
+  if (!getAstraMindToken()) {
+    box.innerHTML = '<div class="admin-Clear">Sign in</div>';
     return;
   }
-  box.innerHTML = '<div class="loading"><div class="spinner"></div>加载中...</div>';
+  box.innerHTML = '<div class="loading"><div class="spinner"></div>Loading...</div>';
   var filter = document.getElementById('adminConvUserFilter');
   var q = filter && filter.value ? '?user_id=' + encodeURIComponent(filter.value) : '';
   try {
-    var res = await kejiFetch('/api/admin/conversations' + q);
+    var res = await astraMindFetch('/api/admin/conversations' + q);
     var data = {};
     try { data = await res.json(); } catch (e) { /* ignore */ }
     if (!res.ok) throw new Error(_adminApiError(res, data));
@@ -355,30 +355,30 @@ async function loadAdminConversations() {
       updateAdminStats();
     }
     if (!arr.length) {
-      box.innerHTML = '<div class="admin-empty">暂无对话记录</div>';
+      box.innerHTML = '<div class="admin-Clear">Conversation records</div>';
       return;
     }
     box.innerHTML = arr.map(function(c) {
-      var owner = escHtml(c.owner_display_name || c.owner_username || '未知用户');
+      var owner = escHtml(c.owner_display_name || c.owner_username || 'UnknownUser');
       var time = escHtml(c.updated_at || c.created_at || '');
       return '<div class="admin-conv-row" data-cid="' + escHtml(c.id) + '" onclick="adminOpenConv(\'' + c.id + '\')">' +
-        '<div class="admin-conv-title">' + escHtml(c.title || '新对话') + '</div>' +
-        '<div class="admin-conv-meta">' + owner + ' · ' + (c.message_count || 0) + ' 条消息' +
+        '<div class="admin-conv-title">' + escHtml(c.title || 'New Chat') + '</div>' +
+        '<div class="admin-conv-meta">' + owner + ' · ' + (c.message_count || 0) + ' messages' +
         (time ? '<br>' + time : '') + '</div></div>';
     }).join('');
   } catch (e) {
-    box.innerHTML = '<div class="admin-empty">' + escHtml(e.message || '加载失败') + '</div>';
+    box.innerHTML = '<div class="admin-Clear">' + escHtml(e.message || 'Load failed') + '</div>';
   }
 }
 
 function adminPreviewEmptyHtml() {
-  return '<div class="admin-preview-scroll"><div class="admin-preview-empty">' +
+  return '<div class="admin-preview-scroll"><div class="admin-preview-Clear">' +
     '<div class="big-icon"><span class="icon-emoji">💬</span><i class="icon-fa fa-solid fa-message"></i></div>' +
-    '<p>从左侧选择一条对话查看最近消息</p></div></div>';
+    '<p>leftitemsChatmessage</p></div></div>';
 }
 
 function adminPreviewRoleLabel(role) {
-  return role === 'user' ? '用户' : role === 'assistant' ? '助手' : role;
+  return role === 'user' ? 'User' : role === 'assistant' ? '' : role;
 }
 
 async function adminOpenConv(convId) {
@@ -387,15 +387,15 @@ async function adminOpenConv(convId) {
   document.querySelectorAll('.admin-conv-row').forEach(function(el) {
     el.classList.toggle('active', el.getAttribute('data-cid') === convId);
   });
-  panel.innerHTML = '<div class="admin-preview-scroll"><div class="loading"><div class="spinner"></div>加载中...</div></div>';
+  panel.innerHTML = '<div class="admin-preview-scroll"><div class="loading"><div class="spinner"></div>Loading...</div></div>';
   try {
-    var res = await kejiFetch('/api/admin/conversations/' + convId);
+    var res = await astraMindFetch('/api/admin/conversations/' + convId);
     var data = await res.json();
-    if (!res.ok) throw new Error(data.detail || '加载失败');
+    if (!res.ok) throw new Error(data.detail || 'Load failed');
     var msgs = (data.messages || []).slice(-30);
     if (!msgs.length) {
       panel.innerHTML = '<div class="admin-preview-head">' + escHtml(data.title || convId) + '</div>' +
-        '<div class="admin-preview-scroll"><div class="admin-empty">该对话暂无消息</div></div>';
+        '<div class="admin-preview-scroll"><div class="admin-Clear">Chatmessage</div></div>';
       return;
     }
     var msgHtml = msgs.map(function(m) {
@@ -405,28 +405,28 @@ async function adminOpenConv(convId) {
         '<div class="msg-body">' + escHtml(String(m.content || '').slice(0, 2000)) + '</div></div>';
     }).join('');
     panel.innerHTML = '<div class="admin-preview-head">' + escHtml(data.title || convId) +
-      ' <span class="text-muted">（最近 ' + msgs.length + ' 条，可向下滚动）</span></div>' +
+      ' <span class="text-muted">( ' + msgs.length + ' items, )</span></div>' +
       '<div class="admin-preview-scroll" id="adminPreviewScroll">' + msgHtml + '</div>';
     var scrollEl = document.getElementById('adminPreviewScroll');
     if (scrollEl) scrollEl.scrollTop = scrollEl.scrollHeight;
   } catch (e) {
-    panel.innerHTML = '<div class="admin-preview-scroll"><div class="admin-empty">加载失败</div></div>';
+    panel.innerHTML = '<div class="admin-preview-scroll"><div class="admin-Clear">Load failed</div></div>';
   }
 }
 
 function loadAdminPage() {
   loadAdminUsers();
   loadAdminConversations();
-  kejiFetch('/api/admin/conversations').then(function(r) { return r.json(); }).then(function(d) {
+  astraMindFetch('/api/admin/conversations').then(function(r) { return r.json(); }).then(function(d) {
     _adminConvCount = (d.conversations || []).length;
     updateAdminStats();
   }).catch(function() {});
-  kejiFetch('/api/admin/users').then(function(r) { return r.json(); }).then(function(d) {
+  astraMindFetch('/api/admin/users').then(function(r) { return r.json(); }).then(function(d) {
     var sel = document.getElementById('adminConvUserFilter');
     if (!sel) return;
     var users = d.users || [];
     var cur = sel.value;
-    sel.innerHTML = '<option value="">全部用户</option>' +
+    sel.innerHTML = '<option value="">All Users</option>' +
       users.map(function(u) {
         return '<option value="' + u.id + '">' + escHtml(u.display_name || u.username) + '</option>';
       }).join('');

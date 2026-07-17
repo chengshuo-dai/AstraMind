@@ -1,6 +1,6 @@
 ---
 name: algorithmic-art
-description: 使用 p5.js 创建算法艺术，支持随机种子和交互式参数探索。适用于生成艺术、流场、粒子系统等创意编程场景。
+description: Use p5.js , supportandparameter.generate, , etc.scenario.
 license: Complete terms in LICENSE.txt
 ---
 

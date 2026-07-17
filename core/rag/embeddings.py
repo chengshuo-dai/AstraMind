@@ -4,7 +4,7 @@ from typing import Optional
 
 
 class OllamaEmbedding:
-    """通过 Ollama API 生成文本嵌入向量"""
+    """allow Ollama API generatetext"""
 
     def __init__(
         self,
@@ -58,7 +58,7 @@ class OllamaEmbedding:
 
 
 class EmbeddingManager:
-    """嵌入管理器 —— 支持多种嵌入方式"""
+    """Admin —— support"""
 
     _instance: Optional["EmbeddingManager"] = None
 

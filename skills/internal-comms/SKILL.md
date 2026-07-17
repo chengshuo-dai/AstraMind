@@ -1,6 +1,6 @@
 ---
 name: internal-comms
-description: 帮助撰写各类内部通讯稿件的资源集合。适用于状态报告、领导层更新、公司通讯、FAQ、事故报告、项目进展等。
+description: category.Status, , , FAQ, , itemsetc..
 license: Complete terms in LICENSE.txt
 ---
 

@@ -52,7 +52,7 @@ _COMPACTABLE_TOOLS = frozenset({
 })
 _BACKFILL_CONTENT = "[Tool result unavailable — call was interrupted or lost]"
 
-# ── 工具超时 / 重试 ──
+# ── Toolstimeout / retry ──
 _TOOL_RETRYABLE_ERRORS: frozenset[str] = frozenset((
     "TimeoutError",
     "ConnectionError",
@@ -95,17 +95,17 @@ class AgentRunSpec:
     injection_callback: Any | None = None
     llm_timeout_s: float | None = None
 
-    # ── 工具超时 / 重试 ──
-    tool_timeout_s: float = 60.0          # 单个工具执行超时（秒）
-    tool_max_retries: int = 2             # 工具失败最大重试次数
-    tool_retry_backoff: int = 2           # 重试退避基数（秒）
+    # ── Toolstimeout / retry ──
+    tool_timeout_s: float = 60.0          # ToolsExecution timed out()
+    tool_max_retries: int = 2             # Toolsfailedcount
+    tool_retry_backoff: int = 2           # count()
 
-    # ── 成本统计回调（选配） ──
+    # ── Stats() ──
     # async def cost_callback(tool_name, status, duration_ms, usage_dict, model, session_key, turn_id)
     cost_callback: Any | None = None
 
-    # ── 取消事件（选配） ──
-    # 设置后，AgentRunner 在每轮迭代前检查，若已设置则终止循环
+    # ── Cancel() ──
+    # Settings, AgentRunner infirstcheck, Settings
     cancel_event: Any | None = None
 
 
@@ -277,11 +277,11 @@ class AgentRunner:
         for iteration in range(spec.max_iterations):
             spec._current_iteration = iteration + 1
 
-            # ── 检查取消信号 ──
+            # ── checkCancel ──
             cancel_ev = spec.cancel_event
             if cancel_ev is not None and getattr(cancel_ev, 'is_set', lambda: False)():
                 logger.info("Session {} cancelled by user", spec.session_key)
-                reason = "用户已中断对话"
+                reason = "UserConversation stopped"
                 self._append_final_message(messages, reason)
                 stop_reason = "cancelled"
                 error = reason
@@ -354,7 +354,7 @@ class AgentRunner:
 
                 await hook.before_execute_tools(context)
 
-                # hook 可能清空了 context.tool_calls（如自检失败时阻断），用 context 的而非局部变量
+                # hook empty context.tool_calls(such asself-check failed),  context 
                 effective_tool_calls = context.tool_calls
 
                 results, new_events, fatal_error = await self._execute_tools(
@@ -368,8 +368,8 @@ class AgentRunner:
                 context.tool_events = list(new_events)
                 executed_ids = {tc.id for tc in effective_tool_calls}
                 blocked_msg = (
-                    "工具调用已被系统阻止（自检未通过或验证待完成）。"
-                    "请根据上方的系统提示向用户说明，勿重复调用同一工具。"
+                    "Tool call(alloworverificationcompleted)."
+                    "abovePromptUser, callTools."
                 )
                 result_by_id = {
                     tc.id: res
@@ -847,7 +847,7 @@ class AgentRunner:
             return prep_error + hint, event, (
                 RuntimeError(prep_error) if spec.fail_on_tool_error else None
             )
-        # ── 工具执行：超时 + 自动重试 + 耗时统计 ──
+        # ── ToolsExecute: timeout +  + Stats ──
         timeout = spec.tool_timeout_s
         max_retries = spec.tool_max_retries
         backoff = spec.tool_retry_backoff
@@ -872,7 +872,7 @@ class AgentRunner:
                 last_exc = exc
                 if isinstance(exc, AskUserInterrupt):
                     break
-                # 仅对可重试错误+还有重试次数时重试
+                # Error+count
                 exc_name = type(exc).__name__
                 is_retryable = (
                     exc_name in _TOOL_RETRYABLE_ERRORS
@@ -886,7 +886,7 @@ class AgentRunner:
                     )
                     await asyncio.sleep(wait)
                     continue
-                break  # 不可重试或重试耗尽 → 进入统一错误处理
+                break  # or → Errorprocess
 
         _duration_ms = int((_time.monotonic() - _t0) * 1000)
 
@@ -1055,7 +1055,7 @@ class AgentRunner:
 
     @staticmethod
     def _report_llm_usage(spec: AgentRunSpec, usage: dict[str, int]) -> None:
-        """每次 LLM API 返回 usage 时写入统计（DeepSeek 计费口径，含系统提示与上下文）。"""
+        """ LLM API Return usage WriteStats(DeepSeek , includingPrompt)."""
         cb = spec.cost_callback
         if cb is None or not usage:
             return
@@ -1090,7 +1090,7 @@ class AgentRunner:
         status: str,
         duration_ms: int,
     ) -> None:
-        """通过 cost_callback 报告工具执行成本数据（如果有回调）。"""
+        """allow cost_callback ToolsExecutedata(such as)."""
         cb = spec.cost_callback
         if cb is None:
             return

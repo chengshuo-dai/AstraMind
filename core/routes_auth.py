@@ -1,4 +1,4 @@
-"""用户登录与当前账号信息。"""
+"""UserSign inand current account information."""
 
 from __future__ import annotations
 
@@ -29,9 +29,9 @@ def login(req: LoginRequest, request: Request):
     db = get_db()
     row = db.get_user_by_username(req.username)
     if not row or not row.get("is_active"):
-        raise HTTPException(401, "用户名或密码错误")
+        raise HTTPException(401, "Invalid username or password")
     if not verify_password(req.password, row["password_hash"]):
-        raise HTTPException(401, "用户名或密码错误")
+        raise HTTPException(401, "Invalid username or password")
     db.touch_user_login(row["id"])
     token, expires_in = create_access_token(row["id"], row["username"], row["role"])
     user = CurrentUser(
@@ -53,7 +53,7 @@ def login(req: LoginRequest, request: Request):
 def auth_me(user: CurrentUser = Depends(get_current_user)):
     row = get_db().get_user_by_id(user.id)
     if not row or not row.get("is_active"):
-        raise HTTPException(401, "账号已禁用或不存在")
+        raise HTTPException(401, "account is disabled ordoes not exist")
     return {"user": get_db().user_to_public(row)}
 
 

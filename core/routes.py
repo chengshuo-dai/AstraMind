@@ -1,4 +1,4 @@
-"""知识库、文件浏览、设置的 API 路由"""
+"""Knowledge Base, Filebrowse, Settings API """
 
 import os
 import json
@@ -23,7 +23,7 @@ from core.document.indexer import get_indexer
 router = APIRouter(prefix="/api")
 
 
-# ──────────── 请求/响应模型 ────────────
+# ──────────── /model ────────────
 
 
 class IndexRequest(BaseModel):
@@ -35,15 +35,15 @@ class SettingsUpdate(BaseModel):
     settings: dict
 
 
-# ──────────── 知识库接口 ────────────
+# ──────────── Knowledge BaseAPI ────────────
 
 
 @router.get("/knowledge/documents")
 def list_documents():
-    """列出所有已索引文档"""
+    """columnindexed document"""
     db = get_db()
     docs = db.list_documents()
-    # 格式化时间
+    # Formattime
     for d in docs:
         if d.get("indexed_at"):
             d["indexed_at"] = datetime.datetime.fromtimestamp(
@@ -54,13 +54,13 @@ def list_documents():
 
 @router.post("/knowledge/index")
 def index_document(req: IndexRequest):
-    """索引文件或文件夹到知识库"""
+    """FileorFolderKnowledge Base"""
     from core.path_policy import check_path
     path, err = check_path(req.path, must_exist=True)
     if err:
-        raise HTTPException(403, err.replace("错误：", ""))
+        raise HTTPException(403, err.replace("Error: ", ""))
     if not os.path.exists(path):
-        raise HTTPException(404, f"路径不存在: {path}")
+        raise HTTPException(404, f"Path does not exist: {path}")
     try:
         from core.security.audit import audit_file_access
         audit_file_access(path, "index", tool_name="api_knowledge_index")
@@ -71,82 +71,82 @@ def index_document(req: IndexRequest):
 
     if os.path.isfile(path):
         if not is_supported(path):
-            raise HTTPException(400, f"不支持的文件类型: {os.path.splitext(path)[1]}")
+            raise HTTPException(400, f"Unsupported file type: {os.path.splitext(path)[1]}")
         result = indexer.index_file(path)
         if result:
             return {"status": "ok", "type": "file", "result": result}
-        raise HTTPException(500, "文件索引失败")
+        raise HTTPException(500, "Fileindexing failed")
 
     elif os.path.isdir(path):
         result = indexer.index_directory(path, recursive=req.recursive)
         return {"status": "ok", "type": "directory", "result": result}
 
-    raise HTTPException(400, "路径无效")
+    raise HTTPException(400, "Pathinvalid")
 
 
 @router.post("/knowledge/cancel")
 def cancel_indexing():
-    """取消当前正在进行的索引任务"""
+    """Cancelfirstinrun"""
     indexer = get_indexer()
     indexer.cancel_indexing()
-    return {"status": "ok", "message": "索引任务已取消"}
+    return {"status": "ok", "message": "Cancel"}
 
 
 @router.get("/knowledge/is_indexing")
 def check_indexing():
-    """检查是否有正在进行的索引任务"""
+    """checkyesnoinrun"""
     indexer = get_indexer()
     return {"is_indexing": indexer.is_indexing()}
 
 
 @router.post("/knowledge/clear")
 def clear_knowledge():
-    """清空整个知识库（删除并重建向量集合 + 清除数据库记录）"""
+    """emptyKnowledge Base(Delete + Database)"""
     db = get_db()
     vs = get_vector_store()
 
     docs = db.list_documents()
     count = len(docs)
 
-    # 直接删除整个 collection，避免逐条删除导致索引错误
+    # Delete collection, itemsDeleteError
     try:
-        vs.client.delete_collection("keji_documents")
+        vs.client.delete_collection("astramind_documents")
     except Exception:
         pass
 
-    # 重建空 collection
+    # empty collection
     from core.rag.embeddings import EmbeddingManager
     embedding_fn = EmbeddingManager.get_instance().get_ollama()
     vs.collection = vs.client.create_collection(
-        name="keji_documents",
+        name="astramind_documents",
         embedding_function=embedding_fn,
         metadata={"hnsw:space": "cosine"},
     )
 
-    # 清除数据库记录
+    # Database
     conn = db._get_conn()
     conn.execute("DELETE FROM documents")
     conn.commit()
 
-    return {"status": "ok", "message": f"已清空 {count} 个文档", "count": count}
+    return {"status": "ok", "message": f"empty {count} documents", "count": count}
 
 
 @router.delete("/knowledge/document/{doc_id:str}")
 def delete_document(doc_id: str):
-    """删除已索引文档"""
+    """Deleteindexed document"""
     db = get_db()
     vs = get_vector_store()
     vs.delete_document(doc_id)
     db.remove_document(doc_id)
-    return {"status": "ok", "message": "文档已删除"}
+    return {"status": "ok", "message": "DocumentDeleted"}
 
 
 @router.get("/knowledge/search")
 def search_knowledge(
-    query: str = Query(..., description="搜索关键词"),
-    n: int = Query(5, description="返回结果数"),
+    query: str = Query(..., description="search keyword"),
+    n: int = Query(5, description="ReturnResultcount"),
 ):
-    """搜索知识库"""
+    """Knowledge Base"""
     vs = get_vector_store()
     if vs.count() == 0:
         return {"results": [], "total": 0}
@@ -158,7 +158,7 @@ def search_knowledge(
             "id": r["id"],
             "content": r["content"][:500],
             "score": round(r["score"], 4),
-            "source": r["metadata"].get("file_name", "未知"),
+            "source": r["metadata"].get("file_name", "Unknown"),
             "file_path": r["metadata"].get("file_path", ""),
         })
     return {"results": items, "total": len(items)}
@@ -166,7 +166,7 @@ def search_knowledge(
 
 @router.get("/knowledge/stats")
 def knowledge_stats():
-    """知识库统计"""
+    """Knowledge Base Stats"""
     db = get_db()
     vs = get_vector_store()
     doc_stats = db.get_document_stats()
@@ -178,7 +178,7 @@ def knowledge_stats():
     }
 
 
-# ──────────── 文件浏览接口（团队工作区） ────────────
+# ──────────── FilebrowseAPI(Workspace) ────────────
 
 
 def _format_size(size: int) -> str:
@@ -212,7 +212,7 @@ def _files_check_path(
             path = default_browse_path()
         resolved, err = check_path(path, **kwargs)
     if err:
-        raise HTTPException(403, err.replace("错误：", ""))
+        raise HTTPException(403, err.replace("Error: ", ""))
     return resolved
 
 
@@ -238,7 +238,7 @@ def file_workspace_roots(
     request: Request,
     user: CurrentUser = Depends(get_current_user),
 ):
-    """工作区入口：共享 / 我的 /（管理员）全部用户。"""
+    """Workspace: total /  /(Administrator)All Users."""
     from core.workspace import list_roots, use_workspace_for_user, path_display
 
     if not use_workspace_for_user(user):
@@ -267,10 +267,10 @@ def file_workspace_roots(
 @router.get("/files/list")
 def list_files(
     request: Request,
-    path: str = Query("", description="文件夹路径"),
+    path: str = Query("", description="FolderPath"),
     user: CurrentUser | None = Depends(get_current_user_optional),
 ):
-    """列出目录内容"""
+    """columnContent"""
     from core.workspace import use_workspace_for_user, path_display, can_write
 
     path = _files_check_path(
@@ -283,9 +283,9 @@ def list_files(
         pass
 
     if not os.path.exists(path):
-        raise HTTPException(404, f"路径不存在: {path}")
+        raise HTTPException(404, f"Path does not exist: {path}")
     if not os.path.isdir(path):
-        raise HTTPException(400, "不是文件夹")
+        raise HTTPException(400, "yesFolder")
 
     try:
         items = []
@@ -355,12 +355,12 @@ def list_files(
             payload["can_upload"] = payload["can_write"] and os.path.isdir(path)
         return payload
     except PermissionError:
-        raise HTTPException(403, f"无权限访问: {path}")
+        raise HTTPException(403, f"permissionaccess: {path}")
 
 
 @router.get("/files/drives")
 def list_drives(request: Request, user: CurrentUser | None = Depends(get_current_user_optional)):
-    """兼容旧前端：返回工作区 roots 或盘符。"""
+    """first: ReturnWorkspace roots or."""
     from core.workspace import use_workspace_for_user, list_roots
 
     u = user or get_current_user_optional(request)
@@ -398,10 +398,10 @@ def file_info(
     path: str = Query(...),
     user: CurrentUser | None = Depends(get_current_user_optional),
 ):
-    """获取文件信息"""
+    """get file information"""
     path = _files_check_path(request, path, user, must_exist=True)
     if not os.path.exists(path):
-        raise HTTPException(404, "文件不存在")
+        raise HTTPException(404, "File does not exist")
 
     stat = os.stat(path)
     is_dir = os.path.isdir(path)
@@ -432,7 +432,7 @@ def open_file(
     path: str = Query(...),
     user: CurrentUser | None = Depends(get_current_user_optional),
 ):
-    """用系统默认程序打开文件（在服务器 A 上打开）"""
+    """programopenFile(inservice A open)"""
     import subprocess
     import platform
     path = _files_check_path(request, path, user, must_exist=True, must_be_file=True)
@@ -442,9 +442,9 @@ def open_file(
     except Exception:
         pass
     if not os.path.exists(path):
-        raise HTTPException(404, f"文件不存在: {path}")
+        raise HTTPException(404, f"File does not exist: {path}")
     if os.path.isdir(path):
-        raise HTTPException(400, "不支持打开文件夹，请使用浏览功能")
+        raise HTTPException(400, "supportopenFolder, Usebrowse")
     try:
         pf = platform.system()
         if pf == "Windows":
@@ -453,13 +453,13 @@ def open_file(
             subprocess.run(["open", path], check=True)
         else:
             subprocess.run(["xdg-open", path], check=True)
-        return {"status": "ok", "message": f"已打开: {os.path.basename(path)}"}
+        return {"status": "ok", "message": f"opened: {os.path.basename(path)}"}
     except Exception as e:
-        raise HTTPException(500, f"打开文件失败: {str(e)[:200]}")
+        raise HTTPException(500, f"openFilefailed: {str(e)[:200]}")
 
 
 class FilesMkdirRequest(BaseModel):
-    path: str = Field(..., description="父目录绝对路径")
+    path: str = Field(..., description="parentPath")
     name: str = Field(..., min_length=1, max_length=128)
 
 
@@ -469,16 +469,16 @@ def files_mkdir(
     request: Request,
     user: CurrentUser = Depends(get_current_user),
 ):
-    """在工作区当前目录下新建文件夹。"""
+    """inWorkspacefirstFolder."""
     parent = _files_check_path(
         request, req.path, user, must_exist=True, must_be_dir=True, write=True
     )
     safe = "".join(c for c in req.name.strip() if c not in '\\/:*?"<>|').strip()
     if not safe:
-        raise HTTPException(400, "文件夹名称无效")
+        raise HTTPException(400, "Foldernameinvalid")
     new_path = os.path.join(parent, safe)
     if os.path.exists(new_path):
-        raise HTTPException(400, "文件夹已存在")
+        raise HTTPException(400, "Folderalready exists")
     os.makedirs(new_path, exist_ok=False)
     return {"status": "ok", "path": new_path, "name": safe}
 
@@ -486,11 +486,11 @@ def files_mkdir(
 @router.post("/files/upload")
 async def files_upload(
     request: Request,
-    path: str = Query(..., description="目标目录"),
+    path: str = Query(..., description="Target"),
     file: UploadFile = File(...),
     user: CurrentUser = Depends(get_current_user),
 ):
-    """上传文件到工作区目录（共享或自己的文件夹；管理员可上传到任意工作区路径）。"""
+    """Upload FileWorkspace(totalorFolder; AdministratoruploadWorkspacePath)."""
     target_dir = _files_check_path(
         request, path, user, must_exist=True, must_be_dir=True, write=True
     )
@@ -524,10 +524,10 @@ async def files_upload(
             "is_supported": is_supported(save_path),
         }
     except Exception as e:
-        raise HTTPException(500, f"上传失败: {str(e)[:200]}")
+        raise HTTPException(500, f"Upload failed: {str(e)[:200]}")
 
 
-# ──────────── 对话管理接口 ────────────
+# ──────────── ChatAdminAPI ────────────
 
 
 def _format_conv_timestamps(convs: list[dict]) -> None:
@@ -546,7 +546,7 @@ def _merge_all_nanobot_conversations_for_admin(
     convs: list[dict],
     owner_filter: str | None = None,
 ) -> None:
-    """管理员：合并所有 user:{uid}:{conv} 的 nanobot 会话。"""
+    """Administrator:  user:{uid}:{conv}  nanobot session."""
     try:
         from nanobot.session.manager import SessionManager
         from pathlib import Path
@@ -622,9 +622,9 @@ def _assert_conv_access(conv_id: str, user: CurrentUser) -> None:
     if conv:
         owner = conv.get("owner_user_id")
         if owner and owner != user.id and not user.is_admin:
-            raise HTTPException(403, "无权访问该对话")
+            raise HTTPException(403, "no permission to access this chat")
         if owner is None and user.id not in ("service", "localhost", "anonymous"):
-            raise HTTPException(403, "无权访问该对话")
+            raise HTTPException(403, "no permission to access this chat")
         return
     if user.id in ("anonymous", "localhost", "service"):
         return
@@ -638,12 +638,12 @@ def _assert_conv_access(conv_id: str, user: CurrentUser) -> None:
             return
     except Exception:
         pass
-    raise HTTPException(404, "对话不存在")
+    raise HTTPException(404, "Chatdoes not exist")
 
 
 @router.get("/conversations")
 def list_conversations(user: CurrentUser = Depends(get_current_user)):
-    """列出当前用户自己的对话。"""
+    """columnfirstUserChat."""
     db = get_db()
     if user.id in ("anonymous", "localhost", "service"):
         convs = db.list_conversations(limit=50)
@@ -656,7 +656,7 @@ def list_conversations(user: CurrentUser = Depends(get_current_user)):
 
 @router.get("/conversations/{conv_id}")
 def get_conversation(conv_id: str, user: CurrentUser = Depends(get_current_user)):
-    """获取对话消息（仅本人；管理员请用 /api/admin/conversations）"""
+    """Chatmessage(; Administrator /api/admin/conversations)"""
     _assert_conv_access(conv_id, user)
     db = get_db()
     conv = db.get_conversation(conv_id)
@@ -679,18 +679,18 @@ def get_conversation(conv_id: str, user: CurrentUser = Depends(get_current_user)
                 }
     except Exception:
         pass
-    raise HTTPException(404, "对话不存在")
+    raise HTTPException(404, "Chatdoes not exist")
 
 
 @router.post("/chat/load")
 def load_conversation(conv_id: str, session_id: str = ""):
-    """将已有对话的消息加载到记忆（由前端session_id控制，nanobot自动读取session文件）"""
-    return {"status": "ok", "message": "会话切换完成"}
+    """Chatmessage(firstsession_id, nanobotReadsessionFile)"""
+    return {"status": "ok", "message": "sessionswitchcompleted"}
 
 
 @router.delete("/conversations/{conv_id}")
 def delete_conversation(conv_id: str, user: CurrentUser = Depends(get_current_user)):
-    """删除对话（数据库 + nanobot session文件）"""
+    """DeleteChat(Database + nanobot sessionFile)"""
     _assert_conv_access(conv_id, user)
     db = get_db()
     db.delete_conversation(conv_id)
@@ -704,10 +704,10 @@ def delete_conversation(conv_id: str, user: CurrentUser = Depends(get_current_us
             sm.delete_session(user_session_key(user.id, conv_id))
     except Exception:
         pass
-    return {"status": "ok", "message": "对话已删除"}
+    return {"status": "ok", "message": "ChatDeleted"}
 
 
-# ──────────── 设置接口 ────────────
+# ──────────── SettingsAPI ────────────
 
 
 def _user_pref_key(user_id: str, name: str) -> str:
@@ -716,7 +716,7 @@ def _user_pref_key(user_id: str, name: str) -> str:
 
 @router.get("/settings")
 def get_settings(request: Request):
-    """从 config.yaml + DB 读取所有设置"""
+    """From config.yaml + DB read all settings"""
     from ruamel.yaml import YAML
 
     config_path = os.path.join(os.path.dirname(__file__), "..", "config.yaml")
@@ -724,7 +724,7 @@ def get_settings(request: Request):
     with open(config_path, "r", encoding="utf-8") as f:
         config = yaml.load(f)
 
-    # 从 config.yaml 映射到前端需要的键值格式
+    # From config.yaml firstkeyFormat
     models = config.get("models", {})
     default_provider = models.get("default", "ollama")
     provider_cfg = models.get(default_provider, {})
@@ -732,7 +732,7 @@ def get_settings(request: Request):
     openai_cfg = models.get("openai", {})
     know = config.get("knowledge", {})
 
-    # 前端只认 ollama/openai，deepseek 用 openai 表单显示（同一个模板）
+    # first ollama/openai, deepseek  openai Tabledisplay(template)
     display_type = default_provider
     if display_type not in ("ollama", "openai"):
         display_type = "openai"
@@ -772,7 +772,7 @@ def get_settings(request: Request):
         "mcp_resolved_dirs": dirs_for_display(config),
     }
 
-    # 企业微信等设置仍从 DB 读取
+    # WeCometc.Settings DB Read
     db = get_db()
     db_settings = db.get_all_settings()
     for k in ("work_corp_id", "work_agent_id", "work_secret"):
@@ -788,16 +788,16 @@ def get_settings(request: Request):
     return {"config": config, "db_settings": mapped}
 
 
-# config.yaml 键 ← 前端 setting key（实际目标 provider 由 runtime 决定）
+# config.yaml key ← first setting key(ActualTarget provider  runtime )
 def _get_config_path(settings_key: str, default_provider: str) -> list[str]:
-    """将前端设置 key 映射到 config.yaml 的实际路径"""
+    """firstSettings key  config.yaml ActualPath"""
     _ollama_keys = {
         "ollama_url":  ["models", "ollama", "base_url"],
         "chat_model":  ["models", "ollama", "model"],
     }
     if settings_key in _ollama_keys:
         return _ollama_keys[settings_key]
-    # OpenAI 兼容的 key → 写入实际使用的 provider 下
+    # OpenAI  key → WriteActualUse provider 
     _openai_keys = {
         "openai_base_url": ["models", default_provider, "base_url"],
         "openai_api_key":  ["models", default_provider, "api_key"],
@@ -817,7 +817,7 @@ def _get_config_path(settings_key: str, default_provider: str) -> list[str]:
     return _common_keys.get(settings_key, [])
 
 
-# 写入 config.yaml 的前端设置项（其余进 SQLite settings 表）
+# Write config.yaml firstSettingsitems( SQLite settings Table)
 _CONFIG_KEY_MAP = frozenset({
     "model_type",
     "ollama_url",
@@ -839,7 +839,7 @@ _CONFIG_KEY_MAP = frozenset({
 
 
 def _apply_model_type(config: dict, model_type: str) -> None:
-    """前端 model_type → config.models.default"""
+    """first model_type → config.models.default"""
     models = config.setdefault("models", {})
     if model_type == "ollama":
         models["default"] = "ollama"
@@ -853,10 +853,10 @@ def _apply_model_type(config: dict, model_type: str) -> None:
 
 
 def _set_nested(d: dict, keys: list[str], value) -> None:
-    """在嵌套字典中按 key 路径设值"""
+    """inin key Path"""
     for k in keys[:-1]:
         d = d.setdefault(k, {})
-    # 类型还原
+    # Type
     if keys[-1] in ("chunk_size", "chunk_overlap", "top_k", "retrieval_count"):
         try:
             value = int(value)
@@ -867,12 +867,12 @@ def _set_nested(d: dict, keys: list[str], value) -> None:
 
 @router.post("/settings")
 def update_settings(req: SettingsUpdate, request: Request):
-    """保存设置：模型/知识库配置写入 config.yaml，企业微信写入 DB"""
+    """save settings: model/Knowledge BaseconfigurationWrite config.yaml, WeComWrite DB"""
     from ruamel.yaml import YAML
 
     config_path = os.path.join(os.path.dirname(__file__), "..", "config.yaml")
 
-    # 分离 Config 类设置和 DB 类设置
+    #  Config categorySettingsand DB categorySettings
     config_updates = {}
     db_updates = {}
 
@@ -892,7 +892,7 @@ def update_settings(req: SettingsUpdate, request: Request):
     mcp_dirs_raw = None
     mcp_changed = False
 
-    # 写入 config.yaml
+    # Write config.yaml
     if config_updates:
         yaml = YAML()
         yaml.preserve_quotes = True
@@ -961,37 +961,37 @@ def update_settings(req: SettingsUpdate, request: Request):
         except Exception:
             pass
 
-    # 写入 DB（企业微信等）
+    # Write DB(WeCometc.)
     if db_updates:
         db = get_db()
         for key, value in db_updates.items():
             if value is not None:
                 db.set_setting(key, str(value))
 
-    msg = "设置已保存"
+    msg = "SettingsSaved"
     if mcp_changed:
-        msg += "；MCP 文件目录已写入配置，请点击「应用 MCP 目录」或重启服务"
+        msg += "; MCP FileWriteconfiguration, 'apply MCP directories'orservice"
     else:
-        msg += "；对话压缩等新参数已生效（MCP 变更需应用或重启）"
+        msg += "; Chatetc.parameter(MCP or)"
     return {"status": "ok", "message": msg}
 
 
 @router.post("/mcp/reload")
 async def reload_mcp_servers():
-    """重新连接 MCP（应用 filesystem 允许目录变更）。"""
+    """connection MCP( filesystem )."""
     adapter = await _get_adapter()
-    # 重载磁盘上的 config.yaml
+    # reload config.yaml from disk
     from core.security.secrets import load_app_config
     from pathlib import Path
     config_path = Path(__file__).resolve().parent.parent / "config.yaml"
     adapter.config = load_app_config(config_path)
     dirs = await adapter.reload_filesystem_mcp()
-    return {"status": "ok", "message": "MCP 文件目录已应用", "filesystem_dirs": dirs}
+    return {"status": "ok", "message": "MCP File", "filesystem_dirs": dirs}
 
 
 @router.get("/mcp/filesystem-dirs")
 def get_mcp_filesystem_dirs():
-    """当前生效的 MCP 文件系统允许目录。"""
+    """first MCP Filesystem."""
     from core.security.secrets import load_app_config
     from core.mcp_paths import dirs_for_display
     from pathlib import Path
@@ -1009,7 +1009,7 @@ class TestModelRequest(BaseModel):
 
 @router.post("/models/test")
 def test_model_connection(req: TestModelRequest):
-    """测试模型连接是否可用"""
+    """test model connectionyesnoavailable"""
     import requests as http_req
 
     try:
@@ -1023,12 +1023,12 @@ def test_model_connection(req: TestModelRequest):
             }
             resp = http_req.post(url, json=payload, timeout=15)
             resp.raise_for_status()
-            return {"status": "ok", "message": f"Ollama 连接成功，模型 [{req.model}] 可用"}
+            return {"status": "ok", "message": f"Ollama connection succeeded, model [{req.model}] available"}
 
         elif req.model_type == "openai":
             url = req.base_url.rstrip("/") + "/chat/completions"
             if not req.api_key:
-                return {"status": "error", "message": "API Key 不能为空"}
+                return {"status": "error", "message": "API Key empty"}
             headers = {
                 "Content-Type": "application/json",
                 "Authorization": f"Bearer {req.api_key}",
@@ -1041,17 +1041,17 @@ def test_model_connection(req: TestModelRequest):
             }
             resp = http_req.post(url, json=payload, headers=headers, timeout=15)
             resp.raise_for_status()
-            return {"status": "ok", "message": f"API 连接成功，模型 [{req.model}] 可用"}
+            return {"status": "ok", "message": f"API connection succeeded, model [{req.model}] available"}
 
-        return {"status": "error", "message": "未知的模型类型"}
+        return {"status": "error", "message": "UnknownmodelType"}
 
     except http_req.ConnectionError:
-        return {"status": "error", "message": "无法连接到服务器，请检查地址是否正确"}
+        return {"status": "error", "message": "connectionservice, checkaddressyesno"}
     except http_req.Timeout:
-        return {"status": "error", "message": "连接超时，请检查网络或地址"}
+        return {"status": "error", "message": "connectiontimeout, checkoraddress"}
     except http_req.HTTPError as e:
         code = e.response.status_code if e.response else "?"
-        # 尝试获取 API 返回的具体错误信息
+        # try API ReturnErrorinformation
         detail = ""
         if e.response is not None:
             try:
@@ -1064,20 +1064,20 @@ def test_model_connection(req: TestModelRequest):
             except Exception:
                 detail = e.response.text[:200]
         if code == 401:
-            return {"status": "error", "message": f"API Key 无效 (401)，{detail}"}
+            return {"status": "error", "message": f"API Key invalid (401), {detail}"}
         elif code == 404:
-            return {"status": "error", "message": f"模型不存在 (404)，{detail}"}
+            return {"status": "error", "message": f"modeldoes not exist (404), {detail}"}
         return {"status": "error", "message": f"HTTP {code}: {detail}"}
     except Exception as e:
-        return {"status": "error", "message": f"连接失败: {str(e)[:200]}"}
+        return {"status": "error", "message": f"Connection failed: {str(e)[:200]}"}
 
 
-# ──────────── Ollama 管理 ────────────
+# ──────────── Ollama Admin ────────────
 
 
 @router.get("/ollama/check")
 def ollama_check():
-    """检查 Ollama 服务和模型状态"""
+    """check Ollama serviceandmodelStatus"""
     import requests
     result = {
         "ollama_running": False,
@@ -1095,13 +1095,13 @@ def ollama_check():
                 "qwen2.5:7b" in m or "qwen2.5" in m for m in models
             )
             if not result["default_model_ready"]:
-                result["message"] = "未检测到 qwen2.5:7b 模型"
+                result["message"] = "check qwen2.5:7b model"
         else:
-            result["message"] = "Ollama 服务响应异常"
+            result["message"] = "Ollama service"
     except requests.ConnectionError:
-        result["message"] = "Ollama 服务未启动，请先启动 Ollama"
+        result["message"] = "Ollama servicestart, start Ollama"
     except Exception as e:
-        result["message"] = f"检查失败: {str(e)}"
+        result["message"] = f"checkfailed: {str(e)}"
 
     return result
 
@@ -1112,7 +1112,7 @@ class PullRequest(BaseModel):
 
 @router.post("/ollama/pull")
 def ollama_pull(req: PullRequest):
-    """拉取 Ollama 模型"""
+    """ Ollama model"""
     import requests
     try:
         resp = requests.post(
@@ -1122,117 +1122,117 @@ def ollama_pull(req: PullRequest):
             stream=True,
         )
         if resp.status_code == 200:
-            # 等待拉取完成
+            # etc.completed
             last_line = ""
             for line in resp.iter_lines():
                 if line:
                     last_line = line.decode()
             return {"status": "ok", "model": req.model, "detail": last_line}
         else:
-            return {"status": "error", "message": f"Ollama 返回: {resp.status_code}"}
+            return {"status": "error", "message": f"Ollama Return: {resp.status_code}"}
     except requests.ConnectionError:
-        return {"status": "error", "message": "无法连接到 Ollama 服务"}
+        return {"status": "error", "message": "connection Ollama service"}
     except Exception as e:
         return {"status": "error", "message": str(e)}
 
 
-# ──────────── 工具名映射 ────────────
+# ──────────── Tool name ────────────
 
 
 @router.get("/tools/display")
 def get_tools_display():
-    """返回工具中文名对照表"""
+    """ReturnToolsChinesenameTable"""
     display_names = {
-        "get_time": "获取时间", "calculator": "计算器",
-        "read_file": "读取文件", "write_file": "写入文件", "edit_file": "编辑文件",
-        "list_dir": "列出目录", "glob": "搜索文件", "grep": "搜索内容",
-        "exec": "执行命令", "web_search": "网页搜索", "web_fetch": "获取网页",
-        "read_document": "读取文档",
-        "query_knowledge": "知识库检索", "index_knowledge": "索引到知识库",
-        "knowledge_stats": "知识库统计", "remove_from_knowledge": "知识库删档",
-        "create_document": "创建文档", "create_table": "创建表格", "create_presentation": "创建演示",
-        "analyze_data": "数据分析", "format_data": "数据整理",
-        "delete_file": "删除文件", "create_folder": "创建文件夹",
-        "browse_archive": "浏览压缩包", "extract_archive": "解压压缩包", "create_archive": "创建压缩包",
-        "ocr_image": "图片文字识别", "ocr_pdf": "PDF文字识别", "ocr_batch": "批量OCR",
-        "parse_email": "解析邮件", "extract_email_attachments": "提取附件", "batch_parse_emails": "批量解析",
-        "organize_files": "文件分类整理", "rename_files": "批量重命名", "deduplicate_files": "文件去重",
-        "clean_data": "数据清洗", "convert_data": "格式转换", "etl_pipeline": "ETL处理",
-        "run_code": "执行代码",
-        "db_connect": "连接数据库", "db_list_tables": "列出表", "db_describe_table": "查看表结构",
-        "db_execute_query": "执行SQL", "db_test_connection": "测试连接", "db_disconnect": "断开连接",
-        "mcp_quack_load_csv": "加载CSV", "mcp_quack_query_csv": "查询CSV", "mcp_quack_list_tables": "列出CSV表",
-        "mcp_quack_describe_table": "描述表结构", "mcp_quack_analyze_csv": "数据统计分析",
-        "mcp_quack_load_excel": "加载Excel", "mcp_quack_load_multiple_csvs": "加载多个CSV",
-        "mcp_quack_load_multiple_excels": "加载多个Excel", "mcp_quack_discover_csv_files": "搜索CSV文件",
-        "mcp_quack_discover_excel_files": "搜索Excel文件", "mcp_quack_detect_anomalies": "异常检测",
-        "mcp_quack_optimize_expenses": "费用优化分析",
-        "mcp_quack_export_csv": "导出CSV", "mcp_quack_export_json": "导出JSON",
-        "mcp_quack_attach_database": "挂载数据库",
-        "mcp_filesystem_read_file": "读取文件", "mcp_filesystem_read_text_file": "读取文本",
-        "mcp_filesystem_read_media_file": "读取媒体", "mcp_filesystem_read_multiple_files": "读取多个文件",
-        "mcp_filesystem_write_file": "写入文件", "mcp_filesystem_edit_file": "编辑文件",
-        "mcp_filesystem_create_directory": "创建目录", "mcp_filesystem_list_directory": "列出目录",
-        "mcp_filesystem_list_directory_with_sizes": "列出目录大小", "mcp_filesystem_directory_tree": "目录树",
-        "mcp_filesystem_move_file": "移动文件", "mcp_filesystem_search_files": "搜索文件",
-        "mcp_filesystem_get_file_info": "获取文件信息", "mcp_filesystem_list_allowed_directories": "允许的目录",
-        "mcp_memdb_store_memory": "存储记忆", "mcp_memdb_store_memories": "批量存储",
-        "mcp_memdb_get_memory": "获取记忆", "mcp_memdb_delete_memory": "删除记忆",
-        "mcp_memdb_delete_memories": "批量删除", "mcp_memdb_update_memory": "更新记忆",
-        "mcp_memdb_search_memories": "搜索记忆", "mcp_memdb_recall": "回忆",
-        "mcp_memdb_create_relationship": "创建关系", "mcp_memdb_get_relationships": "获取关系",
-        "mcp_memdb_delete_relationship": "删除关系", "mcp_memdb_memory_stats": "记忆统计",
-        "mcp_doc-tools_create_document": "创建Word", "mcp_doc-tools_open_document": "打开Word",
-        "mcp_doc-tools_add_paragraph": "添加段落", "mcp_doc-tools_add_table": "添加表格",
-        "mcp_doc-tools_search_and_replace": "查找替换", "mcp_doc-tools_set_page_margins": "设置页边距",
-        "mcp_doc-tools_get_document_info": "文档信息",
-        "mcp_excel_excel_copy_sheet": "复制Sheet", "mcp_excel_excel_create_table": "创建Excel表",
-        "mcp_excel_excel_describe_sheets": "描述Sheet", "mcp_excel_excel_format_range": "格式化范围",
-        "mcp_excel_excel_read_sheet": "读取Sheet", "mcp_excel_excel_screen_capture": "截图",
-        "mcp_excel_excel_write_to_sheet": "写入Sheet",
-        "mcp_image-gen_generateImageUrl": "生成图片URL", "mcp_image-gen_generateImage": "生成图片",
-        "mcp_image-gen_listImageModels": "图片模型列表", "mcp_image-gen_generateText": "生成文本",
-        "mcp_image-gen_listTextModels": "文本模型列表", "mcp_image-gen_respondAudio": "生成音频",
-        "mcp_image-gen_sayText": "语音合成", "mcp_image-gen_listAudioVoices": "语音列表",
-        "mcp_image-gen_startAuth": "开始认证", "mcp_image-gen_checkAuthStatus": "检查认证",
-        "mcp_image-gen_getDomains": "获取域名", "mcp_image-gen_updateDomains": "更新域名",
-        "mcp_charts_generate_echarts": "生成图表", "mcp_charts_generate_area_chart": "面积图",
-        "mcp_charts_generate_line_chart": "折线图", "mcp_charts_generate_bar_chart": "柱状图",
-        "mcp_charts_generate_pie_chart": "饼图", "mcp_charts_generate_radar_chart": "雷达图",
-        "mcp_charts_generate_scatter_chart": "散点图", "mcp_charts_generate_sankey_chart": "桑基图",
-        "mcp_charts_generate_funnel_chart": "漏斗图", "mcp_charts_generate_gauge_chart": "仪表盘",
-        "mcp_charts_generate_treemap_chart": "矩形树图", "mcp_charts_generate_sunburst_chart": "旭日图",
-        "mcp_charts_generate_heatmap_chart": "热力图", "mcp_charts_generate_candlestick_chart": "K线图",
-        "mcp_charts_generate_boxplot_chart": "箱线图", "mcp_charts_generate_graph_chart": "关系图",
-        "mcp_charts_generate_parallel_chart": "平行坐标", "mcp_charts_generate_tree_chart": "树图",
-        # engineer-your-data 数据处理工具
-        "mcp_engineer-your-data_read_file": "读取数据文件",
-        "mcp_engineer-your-data_write_file": "写入数据文件",
-        "mcp_engineer-your-data_list_files": "列出数据文件",
-        "mcp_engineer-your-data_file_info": "文件信息",
-        "mcp_engineer-your-data_validate_schema": "验证数据模式",
-        "mcp_engineer-your-data_check_nulls": "空值检测",
-        "mcp_engineer-your-data_data_quality_report": "数据质量报告",
-        "mcp_engineer-your-data_detect_duplicates": "重复数据检测",
-        "mcp_engineer-your-data_filter_data": "数据过滤",
-        "mcp_engineer-your-data_aggregate_data": "数据聚合",
-        "mcp_engineer-your-data_join_data": "数据关联",
-        "mcp_engineer-your-data_pivot_data": "数据透视",
-        "mcp_engineer-your-data_clean_data": "数据清洗",
-        "mcp_engineer-your-data_execute_tool_chain": "工具链执行",
-        "mcp_engineer-your-data_analyze_data_schema": "数据模式分析",
-        "mcp_engineer-your-data_fetch_api_data": "获取API数据",
-        "mcp_engineer-your-data_monitor_api": "监控API",
-        "mcp_engineer-your-data_batch_api_calls": "批量API调用",
-        "mcp_engineer-your-data_api_auth": "API认证",
-        "mcp_engineer-your-data_create_chart": "生成图表",
-        "mcp_engineer-your-data_data_summary": "数据摘要",
-        "mcp_engineer-your-data_export_visualization": "导出可视化",
+        "get_time": "time", "calculator": "",
+        "read_file": "Read file", "write_file": "Write file", "edit_file": "Edit file",
+        "list_dir": "column", "glob": "File", "grep": "Content",
+        "exec": "Executecommand", "web_search": "page", "web_fetch": "page",
+        "read_document": "ReadDocument",
+        "query_knowledge": "Knowledge Retrieval", "index_knowledge": "Index to knowledge base",
+        "knowledge_stats": "Knowledge Base Stats", "remove_from_knowledge": "Knowledge Base",
+        "create_document": "Document", "create_table": "Table", "create_presentation": "demo",
+        "analyze_data": "Data analysis", "format_data": "data",
+        "delete_file": "Delete file", "create_folder": "Create folder",
+        "browse_archive": "browseArchive", "extract_archive": "extract archive", "create_archive": "create archive",
+        "ocr_image": "Image OCR", "ocr_pdf": "PDFOCR", "ocr_batch": "OCR",
+        "parse_email": "Parse email", "extract_email_attachments": "extractAttachment", "batch_parse_emails": "Parse",
+        "organize_files": "Filecategorize", "rename_files": "batch rename", "deduplicate_files": "Filededuplication",
+        "clean_data": "Data cleaning", "convert_data": "Format conversion", "etl_pipeline": "ETLprocess",
+        "run_code": "Executecode",
+        "db_connect": "connect database", "db_list_tables": "columnTable", "db_describe_table": "Table",
+        "db_execute_query": "ExecuteSQL", "db_test_connection": "Test connection", "db_disconnect": "connection",
+        "mcp_quack_load_csv": "CSV", "mcp_quack_query_csv": "QueryCSV", "mcp_quack_list_tables": "columnCSVTable",
+        "mcp_quack_describe_table": "descriptionTable", "mcp_quack_analyze_csv": "dataStatsanalysis",
+        "mcp_quack_load_excel": "Excel", "mcp_quack_load_multiple_csvs": "CSV",
+        "mcp_quack_load_multiple_excels": "Excel", "mcp_quack_discover_csv_files": "CSVFile",
+        "mcp_quack_discover_excel_files": "ExcelFile", "mcp_quack_detect_anomalies": "Anomaly detection",
+        "mcp_quack_optimize_expenses": "analysis",
+        "mcp_quack_export_csv": "CSV", "mcp_quack_export_json": "JSON",
+        "mcp_quack_attach_database": "Database",
+        "mcp_filesystem_read_file": "Read file", "mcp_filesystem_read_text_file": "Readtext",
+        "mcp_filesystem_read_media_file": "Read", "mcp_filesystem_read_multiple_files": "Readfiles",
+        "mcp_filesystem_write_file": "Write file", "mcp_filesystem_edit_file": "Edit file",
+        "mcp_filesystem_create_directory": "", "mcp_filesystem_list_directory": "column",
+        "mcp_filesystem_list_directory_with_sizes": "columnSize", "mcp_filesystem_directory_tree": "",
+        "mcp_filesystem_move_file": "move file", "mcp_filesystem_search_files": "File",
+        "mcp_filesystem_get_file_info": "get file information", "mcp_filesystem_list_allowed_directories": "",
+        "mcp_memdb_store_memory": "", "mcp_memdb_store_memories": "",
+        "mcp_memdb_get_memory": "", "mcp_memdb_delete_memory": "Delete",
+        "mcp_memdb_delete_memories": "Delete", "mcp_memdb_update_memory": "",
+        "mcp_memdb_search_memories": "", "mcp_memdb_recall": "",
+        "mcp_memdb_create_relationship": "", "mcp_memdb_get_relationships": "",
+        "mcp_memdb_delete_relationship": "Delete", "mcp_memdb_memory_stats": "Stats",
+        "mcp_doc-tools_create_document": "Word", "mcp_doc-tools_open_document": "openWord",
+        "mcp_doc-tools_add_paragraph": "", "mcp_doc-tools_add_table": "Table",
+        "mcp_doc-tools_search_and_replace": "", "mcp_doc-tools_set_page_margins": "Settingspage",
+        "mcp_doc-tools_get_document_info": "Documentinformation",
+        "mcp_excel_excel_copy_sheet": "Sheet", "mcp_excel_excel_create_table": "create Excel table",
+        "mcp_excel_excel_describe_sheets": "descriptionSheet", "mcp_excel_excel_format_range": "Format",
+        "mcp_excel_excel_read_sheet": "ReadSheet", "mcp_excel_excel_screen_capture": "",
+        "mcp_excel_excel_write_to_sheet": "WriteSheet",
+        "mcp_image-gen_generateImageUrl": "generateImageURL", "mcp_image-gen_generateImage": "generateImage",
+        "mcp_image-gen_listImageModels": "Imagemodel list", "mcp_image-gen_generateText": "generatetext",
+        "mcp_image-gen_listTextModels": "textmodel list", "mcp_image-gen_respondAudio": "generate",
+        "mcp_image-gen_sayText": "", "mcp_image-gen_listAudioVoices": "list",
+        "mcp_image-gen_startAuth": "", "mcp_image-gen_checkAuthStatus": "check",
+        "mcp_image-gen_getDomains": "name", "mcp_image-gen_updateDomains": "name",
+        "mcp_charts_generate_echarts": "generate chart", "mcp_charts_generate_area_chart": "page",
+        "mcp_charts_generate_line_chart": "", "mcp_charts_generate_bar_chart": "",
+        "mcp_charts_generate_pie_chart": "", "mcp_charts_generate_radar_chart": "",
+        "mcp_charts_generate_scatter_chart": "", "mcp_charts_generate_sankey_chart": "",
+        "mcp_charts_generate_funnel_chart": "", "mcp_charts_generate_gauge_chart": "Table",
+        "mcp_charts_generate_treemap_chart": "", "mcp_charts_generate_sunburst_chart": "",
+        "mcp_charts_generate_heatmap_chart": "", "mcp_charts_generate_candlestick_chart": "K",
+        "mcp_charts_generate_boxplot_chart": "", "mcp_charts_generate_graph_chart": "",
+        "mcp_charts_generate_parallel_chart": "row", "mcp_charts_generate_tree_chart": "",
+        # engineer-your-data Data processingTools
+        "mcp_engineer-your-data_read_file": "ReaddataFile",
+        "mcp_engineer-your-data_write_file": "WritedataFile",
+        "mcp_engineer-your-data_list_files": "columndataFile",
+        "mcp_engineer-your-data_file_info": "Fileinformation",
+        "mcp_engineer-your-data_validate_schema": "verificationdataMode",
+        "mcp_engineer-your-data_check_nulls": "Empty valuecheck",
+        "mcp_engineer-your-data_data_quality_report": "data",
+        "mcp_engineer-your-data_detect_duplicates": "datacheck",
+        "mcp_engineer-your-data_filter_data": "data",
+        "mcp_engineer-your-data_aggregate_data": "data",
+        "mcp_engineer-your-data_join_data": "data",
+        "mcp_engineer-your-data_pivot_data": "data",
+        "mcp_engineer-your-data_clean_data": "Data cleaning",
+        "mcp_engineer-your-data_execute_tool_chain": "ToolsExecute",
+        "mcp_engineer-your-data_analyze_data_schema": "dataModeanalysis",
+        "mcp_engineer-your-data_fetch_api_data": "APIdata",
+        "mcp_engineer-your-data_monitor_api": "API",
+        "mcp_engineer-your-data_batch_api_calls": "APIcall",
+        "mcp_engineer-your-data_api_auth": "API",
+        "mcp_engineer-your-data_create_chart": "generate chart",
+        "mcp_engineer-your-data_data_summary": "dataSummary",
+        "mcp_engineer-your-data_export_visualization": "",
     }
     return {"tools": display_names}
 
 
-# ──────────── 文件上传接口 ────────────
+# ──────────── FileuploadAPI ────────────
 
 import shutil
 
@@ -1241,10 +1241,10 @@ _UPLOAD_DIR = os.path.join(os.path.dirname(__file__), "..", "data", "uploads")
 
 @router.post("/upload")
 async def upload_file(file: UploadFile = File(...)):
-    """上传文件（图片/文档等），保存到临时目录，返回文件信息"""
+    """Upload File(Image/Documentetc.), Save, ReturnFileinformation"""
     os.makedirs(_UPLOAD_DIR, exist_ok=True)
 
-    # 安全化文件名
+    # Filename
     original_name = file.filename or "upload"
     safe_name = f"{uuid.uuid4().hex[:8]}_{original_name}"
     save_path = os.path.join(_UPLOAD_DIR, safe_name)
@@ -1274,12 +1274,12 @@ async def upload_file(file: UploadFile = File(...)):
             "is_supported": supported,
         }
     except Exception as e:
-        raise HTTPException(500, f"文件上传失败: {str(e)[:200]}")
+        raise HTTPException(500, f"FileUpload failed: {str(e)[:200]}")
 
 
 @router.get("/upload/cleanup")
 def cleanup_uploads(hours: int = 24):
-    """清理超过指定小时数的临时上传文件"""
+    """countUpload File"""
     now = time.time()
     count = 0
     if not os.path.isdir(_UPLOAD_DIR):
@@ -1295,22 +1295,22 @@ def cleanup_uploads(hours: int = 24):
     return {"status": "ok", "deleted": count}
 
 
-# ──────────── 系统状态 ────────────
+# ──────────── system status ────────────
 
 
 @router.get("/status")
 def system_status():
-    """系统状态信息"""
+    """system statusinformation"""
     db = get_db()
     vs = get_vector_store()
     doc_stats = db.get_document_stats()
 
-    # Ollama 状态
+    # Ollama Status
     from core.rag.embeddings import EmbeddingManager
     em = EmbeddingManager.get_instance()
     ollama_ok = em.check_ollama_available()
 
-    # Ollama 模型列表
+    # Ollama model list
     models = []
     try:
         import requests
@@ -1320,11 +1320,11 @@ def system_status():
     except Exception:
         pass
 
-    # 当前模型连接信息
+    # firstmodelconnectioninformation
     model_type = db.get_setting("model_type", "")
     chat_model = db.get_setting("chat_model", "")
 
-    # 如果数据库没有 model_type，回退到 config.yaml 的默认配置
+    # such asDatabase model_type, fallback config.yaml configuration
     if not model_type:
         try:
             import yaml
@@ -1335,9 +1335,9 @@ def system_status():
             provider_cfg = cfg.get("models", {}).get(default_key, {})
             model_name = provider_cfg.get("model", "deepseek-v4-flash")
             base_url = provider_cfg.get("base_url", "")
-            # deepseek 走 OpenAI 兼容协议，归类为 API
+            # deepseek  OpenAI , category API
             provider_label = base_url.replace("https://", "").split(".")[0] if base_url else "API"
-            model_type = "openai"  # 前端显示为 API 模式
+            model_type = "openai"  # firstdisplay API Mode
         except Exception:
             model_name = "unknown"
             provider_label = "config"
@@ -1362,17 +1362,17 @@ def system_status():
             "chunks": doc_stats["total_chunks"],
             "vectors": vs.count(),
         },
-        "sessions": 0,  # 已迁移至 nanobot.session
+        "sessions": 0,  #  nanobot.session
         "version": "1.0.0.1-Beta",
     }
 
 
-# ──────────── 调试接口 ────────────
+# ──────────── DebugAPI ────────────
 
 
 @router.get("/debug/logs")
 def debug_logs(since: float = 0, limit: int = 100):
-    """获取最近的应用日志（环形缓冲）"""
+    """logs()"""
     from core.debug_logs import get_memory_handler
     handler = get_memory_handler()
     return {"logs": handler.get_logs(since=since, limit=limit)}
@@ -1380,7 +1380,7 @@ def debug_logs(since: float = 0, limit: int = 100):
 
 @router.get("/debug/agent-state")
 def debug_agent_state(session_id: str = ""):
-    """获取指定会话的消息历史（nanobot）"""
+    """sessionmessageHistory(nanobot)"""
     try:
         from nanobot.session.manager import SessionManager
         from pathlib import Path
@@ -1394,12 +1394,12 @@ def debug_agent_state(session_id: str = ""):
     return {"session_id": session_id or "auto", "memory_size": 0, "messages": []}
 
 
-# ──────────── MCP 管理接口 ────────────
+# ──────────── MCP AdminAPI ────────────
 
 
 @router.get("/mcp/servers")
 def list_mcp_servers():
-    """列出已配置的 MCP 服务器"""
+    """columnconfiguration MCP service"""
     try:
         from nanobot.adapter import get_adapter
         import asyncio
@@ -1414,7 +1414,7 @@ def list_mcp_servers():
 
 @router.get("/mcp/status")
 def mcp_status():
-    """获取 MCP 连接状态"""
+    """ MCP connectionStatus"""
     try:
         from nanobot.adapter import get_adapter
         import asyncio
@@ -1430,11 +1430,11 @@ def mcp_status():
 
 @router.post("/mcp/servers")
 async def reload_mcp_servers_alias():
-    """与 POST /api/mcp/reload 相同（兼容旧前端或代理路径）。"""
+    """ POST /api/mcp/reload (firstorPath)."""
     return await reload_mcp_servers()
 
 
-# ──────────── 数据库管理接口 ────────────
+# ──────────── DatabaseAdminAPI ────────────
 
 import base64
 from cryptography.fernet import Fernet
@@ -1442,10 +1442,10 @@ from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 
 def _get_cipher() -> Fernet:
-    """获取密码加密器（基于机器级密钥）"""
+    """Password()"""
     import hashlib
-    machine_id = hashlib.md5(os.environ.get("COMPUTERNAME", "keji").encode()).hexdigest()
-    kdf = PBKDF2HMAC(algorithm=hashes.SHA256(), length=32, salt=b"keji-db-pwd", iterations=100000)
+    machine_id = hashlib.md5(os.environ.get("COMPUTERNAME", "astramind").encode()).hexdigest()
+    kdf = PBKDF2HMAC(algorithm=hashes.SHA256(), length=32, salt=b"astramind-db-pwd", iterations=100000)
     key = base64.urlsafe_b64encode(kdf.derive(machine_id.encode()))
     return Fernet(key)
 
@@ -1464,18 +1464,18 @@ def _decrypt_pwd(encrypted: str) -> str:
 
 @router.get("/database/configs")
 def list_db_configs():
-    """列出所有数据库配置"""
+    """columnDatabaseconfiguration"""
     db = get_db()
     configs = db.list_db_configs()
     return {"configs": configs}
 
 @router.post("/database/configs")
 def create_db_config(data: dict):
-    """创建数据库配置"""
+    """Databaseconfiguration"""
     required = ["name", "db_type", "host", "port", "database_name", "username"]
     for k in required:
         if k not in data:
-            raise HTTPException(400, f"缺少必填字段: {k}")
+            raise HTTPException(400, f"Fields: {k}")
     db = get_db()
     pwd_enc = _encrypt_pwd(data.get("password", ""))
     result = db.create_db_config(
@@ -1489,22 +1489,22 @@ def create_db_config(data: dict):
 
 @router.get("/database/configs/{config_id}")
 def get_db_config(config_id: int):
-    """获取单个数据库配置"""
+    """Databaseconfiguration"""
     db = get_db()
     config = db.get_db_config(config_id)
     if not config:
-        raise HTTPException(404, "数据库配置不存在")
-    # 不返回加密密码
+        raise HTTPException(404, "Database configuration does not exist")
+    # ReturnPassword
     config.pop("password_encrypted", None)
     return {"config": config}
 
 @router.put("/database/configs/{config_id}")
 def update_db_config(config_id: int, data: dict):
-    """更新数据库配置"""
+    """Databaseconfiguration"""
     db = get_db()
     existing = db.get_db_config(config_id)
     if not existing:
-        raise HTTPException(404, "数据库配置不存在")
+        raise HTTPException(404, "Database configuration does not exist")
     updates = {}
     for k in ("name", "host", "port", "database_name", "username"):
         if k in data:
@@ -1516,18 +1516,18 @@ def update_db_config(config_id: int, data: dict):
 
 @router.delete("/database/configs/{config_id}")
 def delete_db_config(config_id: int):
-    """删除数据库配置"""
+    """DeleteDatabaseconfiguration"""
     db = get_db()
     db.delete_db_config(config_id)
     return {"status": "ok"}
 
 @router.post("/database/configs/{config_id}/test")
 def test_db_config(config_id: int):
-    """测试数据库连接"""
+    """Databaseconnection"""
     db = get_db()
     config = db.get_db_config(config_id)
     if not config:
-        raise HTTPException(404, "数据库配置不存在")
+        raise HTTPException(404, "Database configuration does not exist")
     from core.db_tools import db_test_connection
     pwd = _decrypt_pwd(config.get("password_encrypted", ""))
     result = db_test_connection(
@@ -1538,17 +1538,17 @@ def test_db_config(config_id: int):
         username=config["username"],
         password=pwd,
     )
-    ok = "✅" in result or "成功" in result
+    ok = "✅" in result or "Success" in result
     return {"status": "ok" if ok else "error", "message": result}
 
 
 @router.post("/database/configs/{config_id}/scan")
 def scan_table_metadata(config_id: int):
-    """扫描数据库并保存/更新所有表元数据"""
+    """DatabaseSave/Tabledata"""
     db = get_db()
     config = db.get_db_config(config_id)
     if not config:
-        raise HTTPException(404, "数据库配置不存在")
+        raise HTTPException(404, "Database configuration does not exist")
     pwd = _decrypt_pwd(config.get("password_encrypted", ""))
     conn_config = {
         "db_type": config["db_type"],
@@ -1584,7 +1584,7 @@ def scan_table_metadata(config_id: int):
             finally:
                 conn2.close()
 
-            # 获取行数
+            # row count
             row_count = 0
             try:
                 conn3 = _create_connection(conn_config)
@@ -1606,20 +1606,20 @@ def scan_table_metadata(config_id: int):
             )
             saved += 1
 
-        return {"status": "ok", "message": f"已扫描 {saved} 个表", "count": saved}
+        return {"status": "ok", "message": f" {saved} Table", "count": saved}
     except Exception as e:
-        raise HTTPException(500, f"扫描失败: {str(e)[:200]}")
+        raise HTTPException(500, f"scan failed: {str(e)[:200]}")
 
 @router.get("/database/configs/{config_id}/metadata")
 def get_table_metadata(config_id: int):
-    """获取表元数据列表"""
+    """Tabledatalist"""
     db = get_db()
     metas = db.get_table_metadata(config_id, qa_enabled_only=False)
     return {"metadata": metas}
 
 @router.put("/database/metadata/{meta_id}")
 def update_table_qa(meta_id: int, data: dict):
-    """更新表问答设置"""
+    """TableSettings"""
     db = get_db()
     qa_enabled = data.get("qa_enabled", 1)
     business_context = data.get("business_context", "")
@@ -1627,7 +1627,7 @@ def update_table_qa(meta_id: int, data: dict):
     return {"status": "ok"}
 
 
-# ──────────── 智能问数接口 ────────────
+# ──────────── smart queryAPI ────────────
 
 class SmartQueryRequest(BaseModel):
     query: str
@@ -1635,22 +1635,22 @@ class SmartQueryRequest(BaseModel):
 
 @router.post("/smart-query")
 def smart_query(req: SmartQueryRequest):
-    """执行智能 NL2SQL 查询"""
+    """Execute NL2SQL Query"""
     from core.smart_query import get_smart_query_service
     if not req.query:
-        raise HTTPException(400, "请提供查询内容")
+        raise HTTPException(400, "QueryContent")
     if not req.config_id:
-        raise HTTPException(400, "请选择数据库配置")
+        raise HTTPException(400, "Databaseconfiguration")
     svc = get_smart_query_service()
     result = svc.full_query(req.query, req.config_id)
     return result
 
 @router.post("/smart-query/with-steps")
 def smart_query_with_steps(req: SmartQueryRequest):
-    """非流式智能问数，返回所有中间步骤 + 最终结果"""
+    """smart query, ReturninSteps + final result"""
     from core.smart_query import get_smart_query_service
     if not req.query or not req.config_id:
-        raise HTTPException(400, "缺少参数")
+        raise HTTPException(400, "missing parameter")
     svc = get_smart_query_service()
     steps = []
     result = None
@@ -1667,10 +1667,10 @@ def smart_query_with_steps(req: SmartQueryRequest):
 
 @router.post("/smart-query/stream")
 async def smart_query_stream(req: SmartQueryRequest):
-    """流式智能问数（SSE 格式，与主对话一致）"""
+    """smart query(SSE Format, Chatmatched)"""
     from core.smart_query import get_smart_query_service
     if not req.query or not req.config_id:
-        raise HTTPException(400, "缺少参数")
+        raise HTTPException(400, "missing parameter")
 
     svc = get_smart_query_service()
 
@@ -1685,7 +1685,7 @@ async def smart_query_stream(req: SmartQueryRequest):
             except Exception as e:
                 queue.put_nowait({"type": "error", "message": str(e)})
             finally:
-                queue.put_nowait(None)  # 结束信号
+                queue.put_nowait(None)  # 
 
         loop = asyncio.get_event_loop()
         loop.run_in_executor(None, run)
@@ -1703,7 +1703,7 @@ async def smart_query_stream(req: SmartQueryRequest):
 
 
 # ═══════════════════════════════════════════════════════
-# 斜杠命令 API
+# command API
 # ═══════════════════════════════════════════════════════
 
 
@@ -1714,7 +1714,7 @@ async def _get_adapter():
 
 @router.get("/command/status")
 async def cmd_status():
-    """系统状态概览"""
+    """system status"""
     try:
         adapter = await _get_adapter()
         all_names = adapter.tools.tool_names
@@ -1722,19 +1722,19 @@ async def cmd_status():
         direct_count = len([n for n in ["create_document", "create_table", "read_document",
                                          "query_knowledge", "analyze_data", "web_search"] if adapter.tools.has(n)])
         lines = [
-            "━━━ 科吉系统状态 ━━━━━━━━━━━━━━━━━━━━",
-            f"模型: {adapter.model}",
-            f"工具总数: {len(all_names)}（直接: {direct_count}, MCP: {mcp_count}）",
-            f"最大工具轮次: {adapter.max_iterations}",
+            "━━━ AstraMindsystem status ━━━━━━━━━━━━━━━━━━━━",
+            f"model: {adapter.model}",
+            f"Toolstotal count: {len(all_names)}(: {direct_count}, MCP: {mcp_count})",
+            f"Tools: {adapter.max_iterations}",
         ]
         return {"text": "\n".join(lines)}
     except Exception as e:
-        return {"text": f"获取状态失败: {e}"}
+        return {"text": f"Statusfailed: {e}"}
 
 
 @router.get("/command/selfcheck")
 async def cmd_selfcheck():
-    """运行系统自检"""
+    """row"""
     try:
         adapter = await _get_adapter()
         from nanobot.selfcheck.runner import SelfCheckRunner
@@ -1742,28 +1742,28 @@ async def cmd_selfcheck():
         report = runner.run()
         return {"text": report.format_text()}
     except Exception as e:
-        return {"text": f"自检失败: {e}"}
+        return {"text": f"self-check failed: {e}"}
 
 
 @router.get("/command/cost")
 async def cmd_cost():
-    """当前会话 token / 工具使用统计"""
+    """firstsession token / ToolsUseStats"""
     try:
         adapter = await _get_adapter()
-        lines = ["━━━ 会话统计 ━━━━━━━━━━━━━━━━━━━━"]
+        lines = ["━━━ Session stats ━━━━━━━━━━━━━━━━━━━━"]
         sm = adapter.session_manager
         sessions = sm.list_sessions()
-        lines.append(f"总会话数: {len(sessions)}")
+        lines.append(f"sessioncount: {len(sessions)}")
         lines.append(f"max_tool_rounds: {adapter.max_iterations}")
         lines.append(f"Provider: {type(adapter.provider).__name__} ({adapter.model})")
         return {"text": "\n".join(lines)}
     except Exception as e:
-        return {"text": f"获取统计失败: {e}"}
+        return {"text": f"Statsfailed: {e}"}
 
 
 @router.get("/command/tools")
 async def cmd_tools():
-    """列出所有可用工具（分类）"""
+    """columnavailableTools(category)"""
     try:
         adapter = await _get_adapter()
         all_names = sorted(adapter.tools.tool_names)
@@ -1772,29 +1772,29 @@ async def cmd_tools():
             if n.startswith("mcp_quack_"):
                 groups.setdefault("DuckDB(SQL)", []).append(n.removeprefix("mcp_quack_"))
             elif n.startswith("mcp_filesystem_"):
-                groups.setdefault("文件系统", []).append(n.removeprefix("mcp_filesystem_"))
+                groups.setdefault("Filesystem", []).append(n.removeprefix("mcp_filesystem_"))
             elif n.startswith("mcp_"):
                 prefix = n.split("_")[1] if len(n.split("_")) > 1 else "other"
                 groups.setdefault(f"MCP-{prefix}", []).append("_".join(n.split("_")[2:]) or n)
             elif n == "__tool__":
                 continue
             else:
-                groups.setdefault("内置工具", []).append(n)
-        lines = [f"━━━ 可用工具 ({len(all_names)}) ━━━━━━━━━━━"]
+                groups.setdefault("Tools", []).append(n)
+        lines = [f"━━━ availableTools ({len(all_names)}) ━━━━━━━━━━━"]
         for cat, tools in groups.items():
             lines.append(f"\n{cat}:")
             for t in tools[:10]:
                 lines.append(f"  - {t}")
             if len(tools) > 10:
-                lines.append(f"  ... 还有 {len(tools)-10} 个")
+                lines.append(f"  ...  {len(tools)-10} ")
         return {"text": "\n".join(lines)}
     except Exception as e:
-        return {"text": f"获取工具列表失败: {e}"}
+        return {"text": f"Tool listfailed: {e}"}
 
 
 @router.get("/command/knowledge")
 async def cmd_knowledge():
-    """知识库统计"""
+    """Knowledge Base Stats"""
     try:
         from core.database.db import get_db
         from core.rag.vector_store import get_vector_store
@@ -1803,25 +1803,25 @@ async def cmd_knowledge():
         vs = get_vector_store()
         count = vs.count()
         lines = [
-            "━━━ 知识库统计 ━━━━━━━━━━━━━━━━━━━━",
-            f"已索引文档: {len(docs)}",
-            f"向量块数: {count}",
+            "━━━ Knowledge Base Stats ━━━━━━━━━━━━━━━━━━━━",
+            f"indexed document: {len(docs)}",
+            f"count: {count}",
         ]
         if docs:
-            lines.append("\n最近文档:")
+            lines.append("\nDocument:")
             for d in docs[-5:]:
                 lines.append(f"  - {d.get('file_name', d.get('path','?'))}")
         return {"text": "\n".join(lines)}
     except Exception as e:
-        return {"text": f"获取知识库统计失败: {e}"}
+        return {"text": f"Knowledge Base Statsfailed: {e}"}
 
 
 @router.post("/compact")
 async def cmd_compact(req: dict):
-    """压缩会话：LLM 总结历史 → 创建新会话"""
+    """session: LLM History → session"""
     session_id = req.get("session_id", "")
     if not session_id:
-        return {"text": "错误: 缺少 session_id", "new_session_id": ""}
+        return {"text": "Error: Missing session_id", "new_session_id": ""}
 
     from pathlib import Path
     from nanobot.session.manager import SessionManager
@@ -1832,32 +1832,32 @@ async def cmd_compact(req: dict):
     return await compact_session_new(sm, session_id, adapter.provider)
 
 
-# ──────────── Token 统计接口 ────────────
+# ──────────── Token StatsAPI ────────────
 
-# 模型价格表（人民币 元/百万 tokens）
-# 数据来源：各厂商官网 2025年中公开定价
-# 缓存命中通常按输入价格的 10% 计费
+# modelTable( / tokens)
+# dataSource:  2025yearin
+# cache hit 10% 
 _MODEL_PRICES: dict[str, dict[str, float]] = {
-    # DeepSeek 系列
+    # DeepSeek column
     "deepseek-v4-flash":  {"input": 1.00, "output": 2.00, "cache_discount": 0.10},
     "deepseek-chat":      {"input": 1.00, "output": 4.00, "cache_discount": 0.10},
     "deepseek-reasoner":  {"input": 4.00, "output": 16.00, "cache_discount": 0.10},
     "deepseek-r1":        {"input": 4.00, "output": 16.00, "cache_discount": 0.10},
-    # OpenAI 系列（按 ~7.2 汇率折算）
+    # OpenAI column( ~7.2 )
     "gpt-4o":             {"input": 18.00, "output": 72.00, "cache_discount": 0.50},
     "gpt-4o-mini":        {"input": 1.10, "output": 4.40, "cache_discount": 0.50},
     "gpt-4-turbo":        {"input": 72.00, "output": 216.00, "cache_discount": 0.50},
     "gpt-3.5-turbo":      {"input": 3.60, "output": 10.80, "cache_discount": 0.50},
-    # Ollama 本地模型 — 零成本
-    # （任何未在表中匹配的模型也默认免费）
+    # Ollama model — 
+    # (inTableinmatchmodelFree)
 }
 
-# 利用 base_url 特征自动判定为本地部署的模型
+#  base_url model
 _LOCAL_PROVIDER_INDICATORS = ("localhost", "127.0.0.1", "0.0.0.0", "[::1]")
 
 
 def _get_model_pricing() -> tuple[str, dict[str, float] | None]:
-    """从 config.yaml 读取当前模型，返回 (model_name, price_dict_or_None)"""
+    """From config.yaml Readfirstmodel, Return (model_name, price_dict_or_None)"""
     import yaml
     try:
         config_path = os.path.join(os.path.dirname(__file__), "..", "config.yaml")
@@ -1870,28 +1870,28 @@ def _get_model_pricing() -> tuple[str, dict[str, float] | None]:
     default_key = models_cfg.get("default", "")
     provider_cfg = models_cfg.get(default_key, {})
 
-    # 本地 ollama 或 base_url 指向本机 → 免费
+    #  ollama or base_url local machine → Free
     base_url = (provider_cfg.get("base_url") or "").lower()
     if default_key == "ollama" or any(ind in base_url for ind in _LOCAL_PROVIDER_INDICATORS):
-        return (provider_cfg.get("model", "ollama-local"), None)  # None = 免费
+        return (provider_cfg.get("model", "ollama-local"), None)  # None = Free
 
     model_name = provider_cfg.get("model", default_key)
-    # 精确匹配优先，否则模糊匹配（模型名包含 key）
+    # matchprefer, nomatch(modelnameContains key)
     if model_name in _MODEL_PRICES:
         return (model_name, _MODEL_PRICES[model_name])
     for key, prices in _MODEL_PRICES.items():
         if key in model_name:
             return (model_name, prices)
-    return (model_name, None)  # 未匹配 → 免费
+    return (model_name, None)  # match → Free
 
 
 def _calc_cost(
     prompt_tokens: int, completion_tokens: int, cached_tokens: int, pricing: dict | None
 ) -> float:
-    """根据 token 数量和定价计算花费（人民币 元）"""
+    """ token countandcost( )"""
     if pricing is None:
         return 0.0
-    # 缓存部分 input 打折
+    # cache input 
     cache_discount = pricing.get("cache_discount", 0.10)
     uncached_input = max(0, prompt_tokens - cached_tokens)
     cached_input = min(prompt_tokens, cached_tokens)
@@ -1912,7 +1912,7 @@ def _assistant_usage_for_stats(
     *,
     allow_estimate: bool = True,
 ) -> dict[str, int]:
-    """从 assistant 消息读取 usage；仅在 allow_estimate 时对缺失项做 tiktoken 估算。"""
+    """ assistant messageRead usage; in allow_estimate items tiktoken ."""
     from nanobot.adapter import _ensure_usage
 
     u = msg.get("usage") or {}
@@ -1980,7 +1980,7 @@ def _conv_tokens_from_messages(
     *,
     allow_estimate: bool,
 ) -> dict:
-    """从 session 消息汇总 token；区分 api / estimated。"""
+    """ session message token;  api / estimated."""
     c_prompt = c_completion = c_cached = c_total = 0
     sources: set[str] = set()
     for idx, m in enumerate(msgs):
@@ -2017,7 +2017,7 @@ def _conv_tokens_from_messages(
 
 @router.get("/stats/tokens")
 def get_token_stats():
-    """聚合所有对话的 token 消耗统计（含费用估算）"""
+    """Chat token Stats(including)"""
     from nanobot.session.manager import SessionManager
     from nanobot.adapter import _make_provider, load_config
     from core.database.db import get_db
@@ -2050,8 +2050,8 @@ def get_token_stats():
         if not msgs:
             continue
 
-        # 取第一条 user 消息前 50 字作标题
-        title = "新对话"
+        # firstitems user messagefirst 50 Title
+        title = "New Chat"
         for m in msgs:
             if m.get("role") == "user":
                 t = m.get("content", "")
@@ -2059,7 +2059,7 @@ def get_token_stats():
                     title = t[:50]
                     break
 
-        # 优先：数据库中每次 LLM API 调用的实测 usage（含系统提示、历史、工具定义）
+        # prefer: Databasein LLM API call usage(includingPrompt, History, Tools)
         db_u = db.get_session_llm_usage(key)
         if db_u.get("llm_calls", 0) > 0:
             c_prompt = db_u["prompt_tokens"]
@@ -2103,7 +2103,7 @@ def get_token_stats():
 
     total["cost"] = round(total["cost"], 4)
 
-    # 按日期倒序
+    # Date
     convs.sort(key=lambda c: c.get("date", ""), reverse=True)
 
     return {
@@ -2114,27 +2114,27 @@ def get_token_stats():
     }
 
 
-# ──────────── 技能系统接口 ────────────
+# ──────────── SkillsAPI ────────────
 
-# 技能分类映射
+# Skillscategory map
 SKILL_CATEGORIES = {
-    "docx": "文档处理", "pdf": "文档处理", "xlsx": "文档处理", "pptx": "文档处理",
-    "doc-coauthoring": "内容创作", "internal-comms": "内容创作", "deck": "内容创作",
-    "canvas-design": "设计", "brand-guidelines": "设计", "theme-factory": "设计",
-    "algorithmic-art": "设计", "slack-gif-creator": "设计",
-    "claude-api": "开发工具", "mcp-builder": "开发工具", "frontend-design": "开发工具",
-    "web-artifacts-builder": "开发工具", "webapp-testing": "开发工具",
-    "skill-creator": "系统管理",
-    # 数据工程技能
-    "iceberg": "数据处理", "paimon": "数据处理", "flink": "数据处理",
-    "fluss": "数据处理", "lance": "数据处理", "iggy": "数据处理",
-    "docker-compose": "数据处理",
+    "docx": "Document processing", "pdf": "Document processing", "xlsx": "Document processing", "pptx": "Document processing",
+    "doc-coauthoring": "Content creation", "internal-comms": "Content creation", "deck": "Content creation",
+    "canvas-design": "Design", "brand-guidelines": "Design", "theme-factory": "Design",
+    "algorithmic-art": "Design", "slack-gif-creator": "Design",
+    "claude-api": "Developer tools", "mcp-builder": "Developer tools", "frontend-design": "Developer tools",
+    "web-artifacts-builder": "Developer tools", "webapp-testing": "Developer tools",
+    "skill-creator": "System administration",
+    # dataSkills
+    "iceberg": "Data processing", "paimon": "Data processing", "flink": "Data processing",
+    "fluss": "Data processing", "lance": "Data processing", "iggy": "Data processing",
+    "docker-compose": "Data processing",
 }
 
 
 @router.get("/skills")
 def list_skills():
-    """列出所有可用技能（含分类和完整指令）"""
+    """columnavailableSkills(includingcategoryand)"""
     from core.skills import get_registry
     registry = get_registry()
     skills = []
@@ -2143,7 +2143,7 @@ def list_skills():
             "name": s.name,
             "description": s.description,
             "version": s.version,
-            "category": SKILL_CATEGORIES.get(s.name, "其他"),
+            "category": SKILL_CATEGORIES.get(s.name, "Other"),
             "instructions": s.instructions,
             "active": False,
         })
@@ -2152,32 +2152,32 @@ def list_skills():
 
 @router.get("/skills/{name}")
 def get_skill(name: str):
-    """获取单个技能详情"""
+    """Skillsdetails"""
     from core.skills import get_registry
     skill = get_registry().get_skill(name)
     if not skill:
-        raise HTTPException(404, f"技能不存在: {name}")
+        raise HTTPException(404, f"Skillsdoes not exist: {name}")
     return {
         "name": skill.name,
         "description": skill.description,
         "version": skill.version,
-        "category": SKILL_CATEGORIES.get(skill.name, "其他"),
+        "category": SKILL_CATEGORIES.get(skill.name, "Other"),
         "instructions": skill.instructions,
     }
 
 
 @router.post("/skills/activate")
 async def activate_skill(req: dict):
-    """激活一个技能"""
+    """Skills"""
     session_id = req.get("session_id", "")
     skill_name = req.get("skill_name", "")
     if not session_id or not skill_name:
-        return {"status": "error", "message": "缺少 session_id 或 skill_name"}
+        return {"status": "error", "message": "Missing session_id or skill_name"}
 
     from core.skills import get_registry
     registry = get_registry()
     if not registry.has_skill(skill_name):
-        return {"status": "error", "message": f"技能不存在: {skill_name}"}
+        return {"status": "error", "message": f"Skillsdoes not exist: {skill_name}"}
 
     adapter = await _get_adapter()
     if session_id not in adapter._active_skills:
@@ -2185,12 +2185,12 @@ async def activate_skill(req: dict):
     if skill_name not in adapter._active_skills[session_id]:
         adapter._active_skills[session_id].append(skill_name)
 
-    return {"status": "ok", "message": f"已激活技能: {skill_name}", "active_skills": adapter._active_skills[session_id]}
+    return {"status": "ok", "message": f"Skills: {skill_name}", "active_skills": adapter._active_skills[session_id]}
 
 
 @router.post("/skills/active")
 async def get_active_skills(req: dict):
-    """查询当前会话已激活的技能（新会话自动填充默认技能）"""
+    """QueryfirstsessionSkills(sessionSkills)"""
     session_id = req.get("session_id", "")
     if not session_id:
         return {"active_skills": []}
@@ -2201,10 +2201,10 @@ async def get_active_skills(req: dict):
 
 @router.post("/skills/deactivate")
 async def deactivate_skill(req: dict):
-    """卸载技能（可指定 skill_name 卸载单个，不指定则卸载全部）"""
+    """UninstallSkills( skill_name Uninstall, Uninstallall)"""
     session_id = req.get("session_id", "")
     if not session_id:
-        return {"status": "error", "message": "缺少 session_id"}
+        return {"status": "error", "message": "Missing session_id"}
     skill_name = req.get("skill_name", "")
 
     adapter = await _get_adapter()
@@ -2212,40 +2212,40 @@ async def deactivate_skill(req: dict):
         skills = adapter._active_skills.get(session_id, [])
         if skill_name in skills:
             skills.remove(skill_name)
-            msg = f"已卸载技能: {skill_name}"
+            msg = f"UninstallSkills: {skill_name}"
         else:
-            msg = f"技能未激活: {skill_name}"
+            msg = f"Skills: {skill_name}"
     else:
         adapter._active_skills.pop(session_id, None)
-        msg = "已卸载所有技能"
+        msg = "All skills uninstalled"
 
     return {"status": "ok", "message": msg}
 
 
 @router.post("/skills/set")
 async def set_active_skills(req: dict):
-    """批量设置当前会话的技能（替换全部）"""
+    """SettingsfirstsessionSkills(all)"""
     session_id = req.get("session_id", "")
     skills = req.get("skills", [])
     if not session_id:
-        return {"status": "error", "message": "缺少 session_id"}
+        return {"status": "error", "message": "Missing session_id"}
     from core.skills import get_registry
     registry = get_registry()
     valid = [s for s in skills if registry.has_skill(s)]
     adapter = await _get_adapter()
     adapter._active_skills[session_id] = valid
-    adapter._skill_notified.pop(session_id, None)  # 清除通知缓存，下次聊天会通知变更
+    adapter._skill_notified.pop(session_id, None)  # notificationcache, notification
     return {"status": "ok", "active_skills": valid}
 
 
 # ═══════════════════════════════════════════════════════
-# 工具调用统计
+# Tool call stats
 # ═══════════════════════════════════════════════════════
 
 
 @router.get("/stats/tools")
-def tool_stats(days: int = Query(7, description="统计天数", ge=1, le=365)):
-    """获取工具调用统计（按工具名汇总）"""
+def tool_stats(days: int = Query(7, description="Statscount", ge=1, le=365)):
+    """Tool call stats(Tool name)"""
     from core.database.db import get_db
     db = get_db()
     stats = db.get_tool_stats(days=days)
@@ -2254,7 +2254,7 @@ def tool_stats(days: int = Query(7, description="统计天数", ge=1, le=365)):
 
 @router.get("/stats/cost")
 def cost_summary():
-    """获取今日、本月、全部的成本汇总"""
+    """get cost summary for today, this month, and all time"""
     from core.database.db import get_db
     db = get_db()
     summary = db.get_cost_summary()
@@ -2263,7 +2263,7 @@ def cost_summary():
 
 @router.get("/stats/session/{session_id}")
 def session_cost(session_id: str):
-    """获取单个会话的成本"""
+    """get cost for one session"""
     from core.database.db import get_db
     db = get_db()
     cost = db.get_session_cost(session_id)

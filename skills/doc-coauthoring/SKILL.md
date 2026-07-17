@@ -1,6 +1,6 @@
 ---
 name: doc-coauthoring
-description: 引导用户完成文档协作的结构化工作流。适用于撰写技术文档、提案、技术规格、决策文档等结构化内容创作。
+description: UsercompletedDocument.Document, , , Documentetc.Content creation.
 ---
 
 # Doc Co-Authoring Workflow

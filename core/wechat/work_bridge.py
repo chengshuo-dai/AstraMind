@@ -1,14 +1,14 @@
-"""企业微信桥接 —— 连接科吉到企业微信自建应用
+"""WeCombridge —— connectionAstraMindWeComcustom app
 
-架构：
-  企业微信服务器 → HTTP回调/Callback → 科吉FastAPI → CoreAgent处理 → 回复发送
+: 
+  WeComservice → HTTP/Callback → AstraMindFastAPI → CoreAgentprocess → replySend
                                                                        ↓
-                                                          企业微信HTTP API
+                                                          WeComHTTP API
 
-前置条件：
-  1. 企业微信后台创建自建应用，获取 CorpID / AgentID / Secret
-  2. 配置回调URL指向科吉服务器（需要公网可达，或使用frp/ngrok）
-  3. 科吉服务器上运行本桥接
+firstitems: 
+  1. WeCombackgroundcustom app,  CorpID / AgentID / Secret
+  2. configurationURLAstraMindservice(, orUsefrp/ngrok)
+  3. AstraMindservicerowbridge
 """
 
 import logging
@@ -20,26 +20,26 @@ from typing import Optional
 from fastapi import APIRouter, Request, Response
 from pydantic import BaseModel
 
-from nanobot.adapter import KejiAdapter
+from nanobot.adapter import AstraMindAdapter
 from core.wechat.work import WorkClient, WorkConfig, WorkMessage
 
-logger = logging.getLogger("keji.wechat.work_bridge")
+logger = logging.getLogger("astramind.wechat.work_bridge")
 
-# 全局实例
+# 
 _bridge: Optional["WorkBridge"] = None
 
 
 class WorkBridge:
-    """企业微信桥接器"""
+    """WeCombridge"""
 
     def __init__(self):
         self.client = WorkClient()
-        self.adapter: Optional[KejiAdapter] = None
+        self.adapter: Optional[AstraMindAdapter] = None
         self._conv_map: dict[str, str] = {}
         self._conv_lock = threading.Lock()
 
     def configure(self, corp_id: str, agent_id: str, corp_secret: str):
-        """配置企业微信参数"""
+        """configure WeCom parameters"""
         self.client.config = WorkConfig(
             corp_id=corp_id,
             agent_id=agent_id,
@@ -58,15 +58,15 @@ class WorkBridge:
             return self._conv_map[user_id]
 
     def handle_message(self, msg: WorkMessage) -> Optional[str]:
-        """处理一条企业微信消息，返回回复内容"""
+        """processitemsWeCommessage, ReturnreplyContent"""
         import asyncio
         if not self.adapter:
             loop = asyncio.new_event_loop()
             asyncio.set_event_loop(loop)
-            self.adapter = KejiAdapter()
+            self.adapter = AstraMindAdapter()
             loop.close()
 
-        logger.info("企微 << %s: %.60s", msg.from_user, msg.content)
+        logger.info(" << %s: %.60s", msg.from_user, msg.content)
 
         conv_id = self._get_conv_id(msg.from_user)
 
@@ -78,22 +78,22 @@ class WorkBridge:
             return reply
         except Exception as e:
             logger.error("Agent error: %s", e)
-            return f"抱歉，处理出错：{str(e)[:100]}"
+            return f"Sorry, processing failed:{str(e)[:100]}"
 
     def send_reply(self, to_user: str, text: str) -> bool:
-        """发送回复到企业微信"""
+        """SendreplyWeCom"""
         return self.client.send_text(to_user, text)
 
     def test(self) -> tuple[bool, str]:
-        """测试连接"""
+        """Test connection"""
         return self.client.test_connection()
 
 
 import threading
 
-# ──── FastAPI 回调路由 ────
+# ──── FastAPI  ────
 
-router = APIRouter(prefix="/api/work", tags=["企业微信"])
+router = APIRouter(prefix="/api/work", tags=["WeCom"])
 
 
 class WorkConfigForm(BaseModel):
@@ -104,17 +104,17 @@ class WorkConfigForm(BaseModel):
 
 @router.post("/configure")
 def configure_work(req: WorkConfigForm):
-    """配置企业微信参数"""
+    """configure WeCom parameters"""
     global _bridge
     if not _bridge:
         _bridge = WorkBridge()
     _bridge.configure(req.corp_id, req.agent_id, req.corp_secret)
-    return {"status": "ok", "message": "配置已保存"}
+    return {"status": "ok", "message": "configuration saved"}
 
 
 @router.get("/status")
 def work_status():
-    """获取企业微信连接状态"""
+    """WeComconnectionStatus"""
     global _bridge
     if not _bridge or not _bridge.is_ready():
         return {"configured": False}
@@ -124,7 +124,7 @@ def work_status():
 
 @router.post("/callback")
 async def work_callback(request: Request):
-    """接收企业微信回调消息（XML格式）"""
+    """WeCommessage(XMLFormat)"""
     global _bridge
     if not _bridge or not _bridge.is_ready():
         return Response(content="not configured", status_code=200)
@@ -166,5 +166,5 @@ async def work_callback_verify(
     nonce: str = "",
     echostr: str = "",
 ):
-    """企业微信回调URL验证"""
+    """WeComURLverification"""
     return Response(content=echostr)

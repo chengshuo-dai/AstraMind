@@ -1,4 +1,4 @@
-"""本地用户账号、JWT、会话键。"""
+"""User, JWT, sessionkey."""
 
 from __future__ import annotations
 
@@ -46,7 +46,7 @@ def _read_or_create_jwt_secret() -> str:
     _JWT_SECRET_FILE.write_text(secret, encoding="utf-8")
     _jwt_secret_runtime = secret
     logger.warning(
-        "已生成本地 JWT 密钥: {} — 建议设置 KEJI_JWT_SECRET 或 security.jwt_secret",
+        "generate JWT : {} — Settings ASTRAMIND_JWT_SECRET or security.jwt_secret",
         _JWT_SECRET_FILE,
     )
     return secret
@@ -55,7 +55,7 @@ def _read_or_create_jwt_secret() -> str:
 def _jwt_settings() -> tuple[str, int]:
     cfg = load_app_config()
     sec = cfg.get("security") or {}
-    raw = sec.get("jwt_secret") or os.environ.get("KEJI_JWT_SECRET") or ""
+    raw = sec.get("jwt_secret") or os.environ.get("ASTRAMIND_JWT_SECRET") or ""
     if isinstance(raw, str) and raw.startswith("${"):
         raw = resolve_env_ref(raw)
     secret = (raw or "").strip() or _read_or_create_jwt_secret()
@@ -103,7 +103,7 @@ def decode_access_token(token: str) -> dict[str, Any] | None:
 
 
 def user_session_key(user_id: str, conversation_id: str) -> str:
-    """nanobot 会话文件键：按用户隔离。"""
+    """nanobot sessionFilekey: User."""
     return f"user:{user_id}:{conversation_id}"
 
 
@@ -115,7 +115,7 @@ def parse_session_conversation_id(session_key: str, user_id: str) -> str | None:
 
 
 def bootstrap_admin_if_needed() -> None:
-    """无用户时创建首个 admin（配置 security.bootstrap_admin）。"""
+    """User admin(configuration security.bootstrap_admin)."""
     from core.database.db import get_db
 
     db = get_db()
@@ -126,18 +126,18 @@ def bootstrap_admin_if_needed() -> None:
     sec = cfg.get("security") or {}
     boot = sec.get("bootstrap_admin") or {}
     username = (boot.get("username") or "admin").strip()
-    raw_pw = boot.get("password") or os.environ.get("KEJI_ADMIN_PASSWORD") or ""
+    raw_pw = boot.get("password") or os.environ.get("ASTRAMIND_ADMIN_PASSWORD") or ""
     if isinstance(raw_pw, str) and raw_pw.startswith("${"):
         raw_pw = resolve_env_ref(raw_pw)
     password = (raw_pw or "").strip()
     if not password:
         password = secrets.token_urlsafe(12)
         logger.warning(
-            "已创建默认管理员 {} / 临时密码: {} — 请尽快在管理页修改密码",
+            "createdAdministrator {} / Password: {} — inAdminpagePassword",
             username,
             password,
         )
-    display = boot.get("display_name") or "系统管理员"
+    display = boot.get("display_name") or "System Administrator"
     uid = db.create_user(
         username=username,
         password_hash=hash_password(password),
@@ -150,4 +150,4 @@ def bootstrap_admin_if_needed() -> None:
         ensure_user_dir(uid)
     except Exception:
         pass
-    logger.info("已初始化管理员账号: {} (id={})", username, uid)
+    logger.info("Administrator: {} (id={})", username, uid)

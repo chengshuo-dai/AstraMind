@@ -1,4 +1,4 @@
-"""管理员：用户管理与全员对话查看。"""
+"""Administrator: UserAdminChat."""
 
 from __future__ import annotations
 
@@ -39,10 +39,10 @@ def admin_list_users(_admin: CurrentUser = Depends(require_admin)):
 @router.post("/users")
 def admin_create_user(req: CreateUserRequest, admin: CurrentUser = Depends(require_admin)):
     if req.role not in ROLES:
-        raise HTTPException(400, f"无效角色，可选: {', '.join(sorted(ROLES))}")
+        raise HTTPException(400, f"invalid role; valid options: {', '.join(sorted(ROLES))}")
     db = get_db()
     if db.get_user_by_username(req.username):
-        raise HTTPException(400, "用户名已存在")
+        raise HTTPException(400, "Usernamealready exists")
     uid = db.create_user(
         username=req.username,
         password_hash=hash_password(req.password),
@@ -62,15 +62,15 @@ def admin_create_user(req: CreateUserRequest, admin: CurrentUser = Depends(requi
 @router.delete("/users/{user_id}")
 def admin_delete_user(user_id: str, admin: CurrentUser = Depends(require_admin)):
     if user_id == admin.id:
-        raise HTTPException(400, "不能删除当前登录的管理员账号")
+        raise HTTPException(400, "DeletefirstSign inAdministrator")
     db = get_db()
     target = db.get_user_by_id(user_id)
     if not target:
-        raise HTTPException(404, "用户不存在")
+        raise HTTPException(404, "Userdoes not exist")
     if target["role"] == "admin":
         admins = [u for u in db.list_users() if u.get("role") == "admin" and u.get("is_active")]
         if len(admins) <= 1:
-            raise HTTPException(400, "不能删除唯一的管理员账号")
+            raise HTTPException(400, "DeleteAdministrator")
     try:
         from nanobot.session.manager import SessionManager
         from pathlib import Path
@@ -84,7 +84,7 @@ def admin_delete_user(user_id: str, admin: CurrentUser = Depends(require_admin))
     except Exception:
         pass
     db.delete_user(user_id)
-    return {"status": "ok", "message": "用户已删除"}
+    return {"status": "ok", "message": "UserDeleted"}
 
 
 @router.patch("/users/{user_id}")
@@ -94,12 +94,12 @@ def admin_update_user(
     admin: CurrentUser = Depends(require_admin),
 ):
     if user_id == admin.id and req.is_active is False:
-        raise HTTPException(400, "不能禁用当前登录的管理员账号")
+        raise HTTPException(400, "firstSign inAdministrator")
     if req.role is not None and req.role not in ROLES:
-        raise HTTPException(400, f"无效角色，可选: {', '.join(sorted(ROLES))}")
+        raise HTTPException(400, f"invalid role; valid options: {', '.join(sorted(ROLES))}")
     db = get_db()
     if not db.get_user_by_id(user_id):
-        raise HTTPException(404, "用户不存在")
+        raise HTTPException(404, "Userdoes not exist")
     pw_hash = hash_password(req.password) if req.password else None
     active = None if req.is_active is None else (1 if req.is_active else 0)
     db.update_user(
@@ -117,7 +117,7 @@ def admin_update_user(
 def admin_list_all_conversations(
     _admin: CurrentUser = Depends(require_admin),
     limit: int = Query(100, ge=1, le=500),
-    user_id: str = Query("", description="按用户筛选"),
+    user_id: str = Query("", description="User"),
 ):
     from core.routes import _merge_all_nanobot_conversations_for_admin
 
@@ -136,7 +136,7 @@ def admin_list_all_conversations(
         oid = c.get("owner_user_id")
         owner = users_by_id.get(oid) if oid else None
         c["owner_username"] = owner["username"] if owner else ""
-        c["owner_display_name"] = owner.get("display_name", "") if owner else "（未归属）"
+        c["owner_display_name"] = owner.get("display_name", "") if owner else "()"
     return {"conversations": convs}
 
 

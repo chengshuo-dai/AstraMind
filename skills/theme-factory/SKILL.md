@@ -1,6 +1,6 @@
 ---
 name: theme-factory
-description: 为工件应用主题的工具包。内置 10 套预设主题（配色/字体），可应用于幻灯片、文档、HTML 落地页等场景。
+description: SubjectTools. 10 Subject(/), Slides, Document, HTML pageetc.scenario.
 license: Complete terms in LICENSE.txt
 ---
 

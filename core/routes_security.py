@@ -1,4 +1,4 @@
-"""安全相关 API：鉴权状态、审计查询。"""
+""" API: Status, Query."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ router = APIRouter(prefix="/api/security", tags=["security"])
 
 @router.get("/status")
 def security_status(request: Request):
-    """公开：前端用于判断是否需登录。"""
+    """: firstyesnoSign in."""
     settings = get_security_settings()
     user = authenticate_request(request, settings) if settings.enabled else None
     payload = {
@@ -40,6 +40,6 @@ def list_audit_logs(
     offset: int = Query(0, ge=0),
     _admin: CurrentUser = Depends(require_admin),
 ):
-    """查询审计日志（管理员 + 登录 JWT）。"""
+    """Queryaudit log(Administrator + Sign in JWT)."""
     events = get_db().list_audit_events(event_type=event_type, limit=limit, offset=offset)
     return {"events": events, "limit": limit, "offset": offset}

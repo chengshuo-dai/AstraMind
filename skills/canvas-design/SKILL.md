@@ -1,6 +1,6 @@
 ---
 name: canvas-design
-description: 在 .png 和 .pdf 文档中创建精美的视觉艺术作品。适用于设计海报、艺术作品、静态视觉内容等创意场景。
+description: in .png and .pdf Documentin.Design, , Contentetc.scenario.
 license: Complete terms in LICENSE.txt
 ---
 

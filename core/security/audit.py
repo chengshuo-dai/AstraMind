@@ -1,4 +1,4 @@
-"""审计日志：工具调用与文件访问。"""
+"""audit log: Tool callFileaccess."""
 
 from __future__ import annotations
 

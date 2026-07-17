@@ -1,5 +1,5 @@
 
-/* ===== 全局重置 & 变量 ===== */
+/* =====  &  ===== */
 :root {
   --primary: #4f6ef7;
   --primary-hover: #3b5de7;
@@ -38,16 +38,16 @@ body {
   user-select: none;
 }
 
-/* 允许选中对话内容 */
+/* selectedChatContent */
 .chat-messages, .message .bubble, .split-msgs, .db-side-msgs, .sq-msg, .sq-msg-sql { user-select: text; }
 
-/* ===== 滚动条 ===== */
+/* ===== items ===== */
 ::-webkit-scrollbar { width: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: #ccc; border-radius: 3px; }
 ::-webkit-scrollbar-thumb:hover { background: #999; }
 
-/* ===== 侧边栏 ===== */
+/* ===== sidebar ===== */
 .sidebar {
   width: 220px;
   min-width: 220px;
@@ -105,13 +105,13 @@ body {
 }
 .nav-item .icon { font-size: 16px; width: 22px; text-align: center; display: inline-flex; align-items: center; justify-content: center; }
 
-/* ===== 主题切换：Emoji ↔ Font Awesome ===== */
+/* ===== Icon themeswitch: Emoji ↔ Font Awesome ===== */
 .icon-emoji { display: inline; }
 .icon-fa { display: none; }
 .theme-fa .icon-emoji { display: none; }
 .theme-fa .icon-fa { display: inline; }
 
-/* ===== FA 主题：黑白简约覆盖 ===== */
+/* ===== FA Icon theme:  ===== */
 .theme-fa {
   --bg: #f5f5f7;
   --bg-card: #ffffff;
@@ -123,7 +123,7 @@ body {
   --shadow: 0 1px 6px rgba(0,0,0,0.06);
   --shadow-lg: 0 4px 16px rgba(0,0,0,0.08);
 }
-/* FA 工具标签：灰白简约 */
+/* FA Tools:  */
 .theme-fa .tp-tag {
   background: #f0f0f2 !important;
   color: #1d1d1f !important;
@@ -133,7 +133,7 @@ body {
   background: #e5e5e7 !important;
   border-color: #ccc !important;
 }
-/* FA 阶段标签：灰色调 */
+/* FA :  */
 .theme-fa .phase-badge {
   border-color: #ddd !important;
 }
@@ -157,7 +157,7 @@ body {
   background: #f5f5f5 !important;
   color: #444 !important;
 }
-/* FA 统计卡片：简约 */
+/* FA Statscard:  */
 .theme-fa .stat-card {
   border-color: #e5e5e7 !important;
 }
@@ -170,7 +170,7 @@ body {
 .theme-fa .s-card-number {
   color: #1d1d1f !important;
 }
-/* FA 统计卡片图标：去彩色渐变 → 灰白简约 */
+/* FA Statscard:  →  */
 .theme-fa .s-card-icon {
   background: #f0f0f2 !important;
   color: #555 !important;
@@ -180,7 +180,7 @@ body {
   height: 40px !important;
   border-radius: 10px !important;
 }
-/* FA 筛选按钮：更中性的颜色 */
+/* FA : in */
 .theme-fa .filter-btn {
   background: #f5f5f7;
   border-color: #e5e5e7;
@@ -197,30 +197,30 @@ body {
   color: #fff;
   box-shadow: none;
 }
-/* FA 图例悬浮 */
+/* FA legend */
 .theme-fa .legend-item:hover {
   background: #f5f5f7;
 }
-/* FA 图表区 */
+/* FA Chart */
 .theme-fa .stats-chart-card {
   border-color: #e5e5e7;
 }
 .theme-fa .chart-center-num {
   color: #1d1d1f;
 }
-/* FA 文档列表 */
+/* FA Document list */
 .theme-fa .doc-item {
   border-color: #e5e5e7 !important;
 }
-/* FA 设置组 */
+/* FA Settingsgroup */
 .theme-fa .settings-group {
   border-color: #e5e5e7 !important;
 }
-/* FA 页面标题底部阴影更淡 */
+/* FA pageTitlebottom */
 .theme-fa .page-header {
   box-shadow: 0 1px 2px rgba(0,0,0,0.04);
 }
-/* FA 思考面板简约 */
+/* FA panel */
 .theme-fa .thinking-panel {
   border-color: #e5e5e7;
 }
@@ -228,7 +228,7 @@ body {
   background: #f8f8f8;
   border-color: #e5e5e7;
 }
-/* FA 侧边栏文字更清淡 */
+/* FA sidebar */
 .theme-fa .sidebar {
   background: linear-gradient(180deg, #1a1a1f 0%, #121216 100%);
 }
@@ -238,7 +238,7 @@ body {
   -webkit-text-fill-color: transparent;
   background-clip: text;
 }
-/* FA 消息气泡微调 */
+/* FA message */
 .theme-fa .message.user .bubble {
   background: #1d1d1f;
   box-shadow: 0 2px 8px rgba(0,0,0,0.15);
@@ -253,10 +253,10 @@ body {
   background: #e5e5e7 !important;
   color: #333 !important;
 }
-/* FA 文件浏览 */
+/* FA file browser */
 .theme-fa .fb-path-bar { border-color: #e5e5e7; }
 .theme-fa .drive-btn { border-color: #e5e5e7 !important; }
-/* FA 知识库搜索输入框 */
+/* FA Knowledge Base */
 .theme-fa .kb-actions input {
   border-color: #e5e5e7;
 }
@@ -287,7 +287,7 @@ body {
 .sidebar-footer .status-dot.online { background: #2ecc71; }
 .sidebar-footer .status-dot.offline { background: #e74c3c; box-shadow: 0 0 6px rgba(231,76,60,0.4); }
 
-/* ===== 主内容区 ===== */
+/* ===== main content area ===== */
 .main {
   flex: 1;
   display: flex;
@@ -298,7 +298,7 @@ body {
 .page { display: none; flex-direction: column; height: 100%; }
 .page.active { display: flex; position: relative; }
 
-/* ===== 页面标题栏 ===== */
+/* ===== pageTitle ===== */
 .page-header {
   padding: 16px 28px;
   background: var(--bg-card);
@@ -313,7 +313,7 @@ body {
 .page-header h2 { font-size: 18px; font-weight: 600; color: var(--text); }
 .page-header p { font-size: 13px; color: var(--text-secondary); margin-top: 2px; }
 
-/* ===== 聊天页面 ===== */
+/* ===== chat page ===== */
 .chat-messages {
   flex: 1;
   overflow-y: auto;
@@ -387,7 +387,7 @@ body {
 .phase-error { background: #fce4ec; color: #c62828; border: 1px solid #f8bbd0; }
 .phase-knowledge { background: #f3e5f5; color: #7b1fa2; border: 1px solid #e1bee7; }
 
-/* 工具调用卡片 */
+/* Tool Callscard */
 .tool-card {
   margin: 4px 0 4px 48px;
   background: #fff;
@@ -430,7 +430,7 @@ body {
 .tool-card.tc-error .tc-header { background: #fce4ec; }
 .tool-card.tc-error .tc-status { color: #c62828; }
 
-/* 消息复制按钮 */
+/* message */
 .message { position: relative; }
 .message .copy-btn {
   position: absolute; top: 8px; right: 8px;
@@ -449,7 +449,7 @@ body {
 @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.5; } }
 @keyframes spin { to { transform: rotate(360deg); } }
 
-/* === 新增：历史面板浮层 === */
+/* === add: Historypanel === */
 .history-overlay { display:none; position:absolute; top:0; left:0; width:100%; height:100%; z-index:90; }
 .history-overlay.open { display:flex; }
 .history-backdrop { position:absolute; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.3); }
@@ -461,7 +461,7 @@ body {
 .ht-item .ht-name { font-weight:500; }
 .ht-item .ht-time { font-size:11px; color:var(--text-secondary); margin-top:2px; }
 
-/* ===== 技能面板 ===== */
+/* ===== Skill panel ===== */
 .skill-panel { display:none; position:absolute; top:0; left:0; width:100%; height:100%; z-index:91; }
 .skill-panel.open { display:flex; }
 .skill-panel-backdrop { position:absolute; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.3); }
@@ -490,8 +490,8 @@ body {
 .skill-preset-btn.active { background:var(--primary); border-color:var(--primary); color:#fff; }
 .skill-preset-btn.partial { border-color:var(--primary); color:var(--primary); background:var(--primary-light); }
 
-/* ===== 数据库 ===== */
-/* ===== 数据库页面（左右分栏） ===== */
+/* ===== Database ===== */
+/* ===== Databasepage() ===== */
 .db-body { display:flex; flex:1; gap:24px; overflow:hidden; padding:20px 28px 28px; }
 .db-main { flex:3; display:flex; flex-direction:column; overflow:hidden; min-width:0; }
 .db-main-card { background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius-lg); padding:24px; flex:1; display:flex; flex-direction:column; overflow:hidden; }
@@ -499,12 +499,12 @@ body {
 .db-section-header h3 { font-size:16px; font-weight:600; margin:0; }
 .db-grid-3col { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; overflow-y:auto; }
 
-/* 右侧侧栏（聊天风格） */
+/* right(style) */
 .db-side { flex:1; min-width:300px; max-width:400px; display:flex; flex-direction:column; background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius-lg); overflow:hidden; }
 .db-side-header { padding:16px 16px 0; }
 .db-side-select { padding:10px 16px 8px; border-bottom:1px solid var(--border-light); }
 .db-side-msgs { flex:1; overflow-y:auto; padding:12px 16px; display:flex; flex-direction:column; gap:10px; }
-.db-side-msgs .db-side-empty { margin:auto; text-align:center; padding:30px 0; font-size:13px; color:var(--text-secondary); max-width:260px; line-height:1.6; }
+.db-side-msgs .db-side-Clear { margin:auto; text-align:center; padding:30px 0; font-size:13px; color:var(--text-secondary); max-width:260px; line-height:1.6; }
 .db-side-msgs .sq-msg { padding:10px 14px; border-radius:var(--radius); font-size:13px; line-height:1.5; }
 .db-side-msgs .sq-msg.user { background:var(--primary-light); color:var(--text); align-self:flex-end; max-width:90%; }
 .db-side-msgs .sq-msg.assistant { background:var(--bg); color:var(--text); align-self:flex-start; max-width:100%; }
@@ -514,7 +514,7 @@ body {
 .db-side-input textarea:focus { border-color:var(--primary); box-shadow:0 0 0 2px rgba(79,110,247,0.1); }
 .db-side-input .btn { flex-shrink:0; padding:8px 14px; }
 
-/* 主题兼容 */
+/* Icon theme */
 .theme-fa .db-side { border-color:var(--border); }
 .theme-fa .db-section-header h3 { color:var(--text); }
 
@@ -572,7 +572,7 @@ body {
   border-top: 1px solid var(--border);
   flex-shrink: 0;
 }
-/* ---- 文件上传 ---- */
+/* ---- FileUpload ---- */
 .chat-input .upload-area {
   display: flex;
   flex-wrap: wrap;
@@ -580,7 +580,7 @@ body {
   margin-bottom: 10px;
   min-height: 0;
 }
-.chat-input .upload-area:empty { display: none; }
+.chat-input .upload-area:Clear { display: none; }
 .chat-input .file-preview {
   position: relative;
   display: inline-flex;
@@ -616,11 +616,11 @@ body {
 }
 .chat-input .upload-btn:hover { border-color: var(--primary); color: var(--primary); background: var(--primary-light); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(79,110,247,0.15); }
 .chat-input .upload-btn:active { transform: scale(0.9); }
-.chat-input .upload-progress {
+.chat-input .Upload-progress {
   font-size: 12px; color: var(--text-muted);
   display: flex; align-items: center; gap: 6px;
 }
-/* 拖拽高亮 */
+/* high */
 .chat-col.drag-over .chat-input { background: var(--primary-light); border-color: var(--primary); }
 .chat-col.drag-over .chat-input textarea { border-color: var(--primary); }
 .chat-col .drag-hint {
@@ -630,12 +630,12 @@ body {
   border: 2px dashed var(--primary);
   border-radius: var(--radius-lg);
   align-items: center; justify-content: center;
-  font-size: 16px; color: var(--primary); pointer-events: none; z-index: 10;
+  font-size: 16px; color: var(--primary); pointer-Events: none; z-index: 10;
 }
 .chat-col.drag-over .drag-hint { display: flex; }
 .chat-col { position: relative; }
 
-/* 快捷命令栏 */
+/* quick command bar */
 .quick-cmd-wrapper {
   margin-bottom: 8px;
 }
@@ -804,10 +804,10 @@ body {
 }
 /* tools-hint moved to .chat-tools-bar */
 
-/* ===== 知识库页面（优化版） ===== */
+/* ===== Knowledge Basepage() ===== */
 .kb-content { flex: 1; overflow-y: auto; padding: 20px 28px; }
 
-/* 统计卡片行 */
+/* Stats cards */
 .kb-stats { display:flex; gap:16px; margin-bottom:20px; }
 .stat-card { flex:1; display:flex; align-items:center; gap:16px; padding:20px; background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius-lg); transition:0.2s; cursor:default; }
 .stat-card:hover { box-shadow:var(--shadow); transform:translateY(-2px); }
@@ -819,20 +819,20 @@ body {
 .stat-card .number { font-size:28px; font-weight:700; color:var(--text); line-height:1.2; }
 .stat-card .label { font-size:12px; color:var(--text-secondary); margin-top:2px; }
 
-/* 索引面板 */
+/* panel */
 .kb-index-card { background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius-lg); padding:20px; margin-bottom:16px; }
 .kb-index-title { font-size:14px; font-weight:600; margin-bottom:12px; color:var(--text); }
 .kb-index-row { display:flex; gap:10px; flex-wrap:wrap; }
 .kb-index-row input[type="text"] { flex:1; min-width:200px; padding:10px 14px; border:1px solid var(--border); border-radius:var(--radius); font-size:14px; outline:none; transition:0.2s; }
 .kb-index-row input[type="text"]:focus { border-color:var(--primary); box-shadow:0 0 0 3px rgba(79,110,247,0.1); }
 
-/* 搜索栏 */
+/*  */
 .kb-search-bar { display:flex; align-items:center; gap:10px; background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius-lg); padding:8px 16px; margin-bottom:16px; }
 .kb-search-icon { font-size:16px; flex-shrink:0; }
 .kb-search-bar input[type="text"] { flex:1; border:none; outline:none; font-size:14px; background:transparent; padding:4px 0; }
 .kb-search-bar input[type="text"]::placeholder { color:var(--text-secondary); }
 
-/* 文档列表 */
+/* Document list */
 .kb-doc-header { display:flex; justify-content:space-between; align-items:center; padding:8px 0 12px; font-size:14px; font-weight:600; color:var(--text); border-bottom:1px solid var(--border-light); margin-bottom:8px; }
 .kb-doc-list { display:flex; flex-direction:column; gap:6px; }
 .kb-doc-list .doc-item { display:flex; align-items:center; gap:12px; padding:12px 16px; background:var(--bg-card); border:1px solid var(--border-light); border-radius:var(--radius); transition:0.2s; box-shadow:var(--shadow-sm); }
@@ -883,7 +883,7 @@ body {
 .btn-sm { padding: 6px 12px; font-size: 12px; }
 
 
-/* ===== 团队文件 ===== */
+/* ===== Team Files ===== */
 .fb-content { flex: 1; overflow-y: auto; padding: 20px 28px; }
 .fb-roots {
   display: flex;
@@ -990,7 +990,7 @@ body {
 .fb-item:hover .index-btn { opacity: 1; }
 .fb-item .index-btn:hover { background: #219a52; }
 
-/* ===== 设置页面 ===== */
+/* ===== Settings ===== */
 .settings-content { flex: 1; overflow-y: auto; padding: 20px 28px; }
 .settings-group {
   background: var(--bg-card);
@@ -1054,7 +1054,7 @@ body {
   color: var(--primary);
 }
 
-/* ===== Toast 通知 ===== */
+/* ===== Toast notification ===== */
 .toast-container {
   position: fixed;
   top: 20px;
@@ -1078,7 +1078,7 @@ body {
 .toast-info { background: var(--primary); }
 @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
 
-/* ===== 自定义弹窗 ===== */
+/* =====  ===== */
 .modal-overlay {
   position: fixed; inset: 0; z-index: 10000;
   background: rgba(0,0,0,0.45); display: flex;
@@ -1105,7 +1105,7 @@ body {
 @keyframes fadeIn { from { opacity: 0; } }
 @keyframes modalIn { from { opacity: 0; transform: scale(0.95) translateY(-8px); } }
 
-/* ===== 加载状态 ===== */
+/* ===== Status ===== */
 .loading {
   display: flex;
   align-items: center;
@@ -1123,7 +1123,7 @@ body {
   margin-right: 8px;
 }
 
-/* ===== 对话列表面板 ===== */
+/* ===== Chatlistpanel ===== */
 .conv-panel {
   position: fixed;
   left: 220px;
@@ -1162,7 +1162,7 @@ body {
 }
 .conv-panel .conv-item .conv-time { font-size: 11px; color: var(--text-secondary); }
 
-/* ===== 空状态 ===== */
+/* ===== Clear state ===== */
 .empty-list {
   text-align: center;
   padding: 40px 20px;
@@ -1170,7 +1170,7 @@ body {
   font-size: 14px;
 }
 
-/* ===== 分屏面板 ===== */
+/* ===== panel ===== */
 .chat-body {
   flex: 1;
   display: flex;
@@ -1292,7 +1292,7 @@ body {
 .split-col .message { margin-bottom: 10px; }
 .split-col .message .bubble { max-width: 90%; font-size: 13px; padding: 8px 12px; }
 
-/* ===== 工具菜单按钮 + 弹出面板 ===== */
+/* ===== Tools + panel ===== */
 .tool-menu-btn {
   width: 36px;
   height: 36px;
@@ -1372,7 +1372,7 @@ body {
   box-shadow: 0 4px 12px rgba(0,0,0,0.1);
 }
 
-/* ===== 思考过程面板 ===== */
+/* ===== Reasoning tracepanel ===== */
 .thinking-panel {
   margin: 4px 0 4px 48px;
   border: 1px solid #e8ecf1;
@@ -1445,7 +1445,7 @@ body {
 }
 .thinking-panel .tp-body.collapsed { display: none; }
 
-/* ===== 历史多选 ===== */
+/* ===== HistoryMulti-select ===== */
 .ht-toolbar {
   padding: 8px 14px;
   border-bottom: 1px solid var(--border);
@@ -1477,7 +1477,7 @@ body {
 .ht-item .ht-name { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ht-item .ht-time { font-size: 11px; color: var(--text-secondary); margin-top: 2px; }
 
-/* ===== 调试面板 ===== */
+/* ===== Debugpanel ===== */
 .debug-drawer {
   position: fixed; bottom: 0; left: 220px; right: 0;
   height: 42%; min-height: 220px;
@@ -1522,7 +1522,7 @@ body {
 }
 .dd-entry { margin-bottom: 6px; border-left: 3px solid #333; padding-left: 10px; }
 .dd-entry.dd-thinking { border-left-color: #e65100; }
-.dd-entry.dd-toolcall { border-left-color: #2e7d32; }
+.dd-entry.dd-tool-calls { border-left-color: #2e7d32; }
 .dd-entry.dd-toolresult { border-left-color: #1565c0; }
 .dd-entry.dd-knowledge { border-left-color: #7b1fa2; }
 .dd-entry.dd-error { border-left-color: #c62828; }
@@ -1542,7 +1542,7 @@ body {
 .dd-log-DEBUG { color: #6a7090; }
 .dd-empty { text-align: center; padding: 30px; color: #5a6080; font-family: var(--font); }
 
-/* ===== 侧边栏模式切换 ===== */
+/* ===== Sidebar mode switch ===== */
 .sidebar-mode {
   padding: 10px 14px 6px;
   border-top: 1px solid rgba(255,255,255,0.06);
@@ -1578,7 +1578,7 @@ body {
   border-color: #4f6ef7;
 }
 
-/* ===== 计划卡片 ===== */
+/* ===== plancard ===== */
 .plan-card {
   margin: 8px 0 8px 48px;
   background: #fff;
@@ -1664,13 +1664,13 @@ body {
 .plan-card .plan-actions .btn-outline:hover { border-color: #4f6ef7; color: #4f6ef7; }
 
 /* ===================================================================
-   统计页面 — 全新优化版
+   Statspage — 
    =================================================================== */
 
-/* --- 页面容器 --- */
+/* --- page --- */
 .stats-body { flex: 1; overflow-y: auto; padding: 20px 28px 28px; display: flex; flex-direction: column; gap: 20px; }
 
-/* --- 统计卡片行 --- */
+/* --- Stats cards --- */
 .stats-summary { display: flex; gap: 12px; flex-wrap: wrap; }
 .s-card {
   flex: 1; min-width: 140px;
@@ -1706,10 +1706,10 @@ body {
   margin-top: 3px; font-weight: 500;
 }
 
-/* --- 左右布局 --- */
+/* ---  --- */
 .stats-main { display: flex; gap: 20px; flex: 1; min-height: 0; }
 
-/* 左列：图表卡片 — 撑满高度与右侧表格对齐 */
+/* column: Chartcard — highrightTable */
 .stats-left { width: 320px; flex-shrink: 0; display: flex; }
 .stats-chart-card {
   flex: 1;
@@ -1719,7 +1719,7 @@ body {
   box-shadow: var(--shadow-sm);
 }
 
-/* 时间筛选 */
+/* time */
 .stats-filter { display: flex; gap: 6px; margin-bottom: 16px; }
 .filter-btn {
   padding: 5px 16px; border: 1px solid var(--border);
@@ -1731,19 +1731,19 @@ body {
 .filter-btn:hover { border-color: var(--primary); color: var(--primary); background: var(--primary-light); }
 .filter-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); box-shadow: 0 2px 8px rgba(79,110,247,.3); }
 
-/* 扇形图 — 更紧凑 */
+/* pie chart —  */
 .chart-donut-wrap {
   position: relative; width: 280px; height: 280px; margin: 0 auto; flex-shrink: 0;
 }
 .chart-donut-wrap canvas { display: block; }
 .chart-donut-center {
   position: absolute; top: 50%; left: 50%;
-  transform: translate(-50%,-50%); text-align: center; pointer-events: none;
+  transform: translate(-50%,-50%); text-align: center; pointer-Events: none;
 }
 .chart-center-num { font-size: 32px; font-weight: 800; color: var(--text); line-height: 1.1; letter-spacing: -1px; font-variant-numeric: tabular-nums; }
 .chart-center-label { font-size: 11px; color: var(--text-secondary); margin-top: 3px; font-weight: 500; }
 
-/* 图例 */
+/* legend */
 .chart-legend { display: flex; justify-content: center; gap: 4px; margin-top: 14px; flex-wrap: wrap; }
 .legend-item {
   display: flex; align-items: center; gap: 6px;
@@ -1756,7 +1756,7 @@ body {
 .legend-label { font-size: 12px; color: var(--text); font-weight: 500; }
 .legend-num { font-size: 12px; color: var(--text-secondary); font-variant-numeric: tabular-nums; font-family: "SF Mono", "Cascadia Code", Consolas, monospace; min-width: 50px; text-align: right; }
 
-/* --- 右列：表格 --- */
+/* --- column: Table --- */
 .stats-right { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .stats-table-wrap {
   background: var(--bg-card); border: 1px solid var(--border);
@@ -1771,7 +1771,7 @@ body {
 }
 .stats-table-header h3 { font-size: 14px; font-weight: 600; color: var(--text); margin: 0; }
 
-/* 排序按钮组 */
+/* group */
 .stats-sort { display: flex; align-items: center; gap: 6px; }
 .stats-sort-label { font-size: 12px; color: var(--text-secondary); }
 .stats-sort-btn {
@@ -1783,10 +1783,10 @@ body {
 .stats-sort-btn:hover { border-color: var(--primary); color: var(--primary); background: var(--primary-light); }
 .stats-sort-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
 
-/* 表格滚动容器 */
+/* Table */
 .stats-table-scroll { overflow-y: auto; flex: 1; }
 
-/* 表格 */
+/* Table */
 .stats-table { width: 100%; border-collapse: collapse; font-size: 13px; }
 .stats-table thead { background: var(--primary-subtle); position: sticky; top: 0; z-index: 2; }
 .stats-table th {
@@ -1816,19 +1816,19 @@ body {
 }
 .stats-table .conv-title:hover { color: var(--primary); }
 
-/* 序号列 / 日期列 紧凑 */
+/* column / Datecolumn  */
 .stats-table td:first-child { color: var(--text-secondary); font-size: 12px; width: 32px; text-align: center; padding-right: 4px; }
 .stats-table td:nth-child(3) { white-space: nowrap; font-size: 12px; color: var(--text-secondary); }
 
-/* 空状态 */
-.stats-empty {
+/* Clear state */
+.stats-Clear {
   padding: 60px 20px; text-align: center;
   color: var(--text-secondary); flex: 1;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
 }
-.stats-empty-icon { font-size: 48px; margin-bottom: 12px; opacity: .6; }
-.stats-empty p { margin: 0 0 6px; font-size: 15px; color: var(--text); }
-.stats-empty-hint { font-size: 13px !important; color: var(--text-secondary) !important; opacity: .7; }
+.stats-Clear-icon { font-size: 48px; margin-bottom: 12px; opacity: .6; }
+.stats-Clear p { margin: 0 0 6px; font-size: 15px; color: var(--text); }
+.stats-Clear-hint { font-size: 13px !important; color: var(--text-secondary) !important; opacity: .7; }
 
 .usage-tag {
   display: inline-block;
@@ -1842,10 +1842,10 @@ body {
 .usage-tag.api { background: #e8f5e9; color: #2e7d32; }
 .usage-tag.est { background: #fff3e0; color: #ef6c00; }
 
-/* --- theme-fa 覆盖 --- */
+/* --- theme-fa  --- */
 .theme-fa .stats-table thead { background: var(--border-light); }
 
-/* ===== 登录 ===== */
+/* ===== Sign in ===== */
 .login-overlay {
   display: none;
   position: fixed;
@@ -1857,7 +1857,7 @@ body {
 }
 .login-overlay.open { display: flex; }
 body.login-lock .main,
-body.login-lock .sidebar { filter: blur(2px); pointer-events: none; }
+body.login-lock .sidebar { filter: blur(2px); pointer-Events: none; }
 .login-card {
   width: min(380px, 92vw);
   background: var(--bg-card);
@@ -1911,7 +1911,7 @@ body.login-lock .sidebar { filter: blur(2px); pointer-events: none; }
 }
 .btn-logout:hover { color: #fff; }
 
-/* ===== 管理页 ===== */
+/* ===== Admin page ===== */
 .admin-content { flex: 1; overflow-y: auto; padding: 20px 28px; }
 .admin-stats { display: flex; gap: 16px; margin-bottom: 20px; }
 .admin-stats .stat-users .stat-icon { background: #eef1ff; }
@@ -2156,8 +2156,8 @@ body.login-lock .sidebar { filter: blur(2px); pointer-events: none; }
   border-radius: 3px;
 }
 .admin-preview-scroll::-webkit-scrollbar-thumb:hover { background: #a8afc0; }
-.admin-preview-scroll > .admin-preview-empty,
-.admin-preview-scroll > .admin-empty,
+.admin-preview-scroll > .admin-preview-Clear,
+.admin-preview-scroll > .admin-Clear,
 .admin-preview-scroll > .loading {
   min-height: 200px;
   display: flex;
@@ -2165,13 +2165,13 @@ body.login-lock .sidebar { filter: blur(2px); pointer-events: none; }
   align-items: center;
   justify-content: center;
 }
-.admin-preview-empty {
+.admin-preview-Clear {
   text-align: center;
   padding: 48px 20px;
   color: var(--text-secondary);
 }
-.admin-preview-empty .big-icon { font-size: 40px; margin-bottom: 12px; opacity: 0.85; }
-.admin-preview-empty p { font-size: 13px; }
+.admin-preview-Clear .big-icon { font-size: 40px; margin-bottom: 12px; opacity: 0.85; }
+.admin-preview-Clear p { font-size: 13px; }
 .admin-preview-head {
   flex-shrink: 0;
   font-size: 14px;
@@ -2214,7 +2214,7 @@ body.login-lock .sidebar { filter: blur(2px); pointer-events: none; }
   background: #d0d4de;
   border-radius: 2px;
 }
-.admin-empty, .admin-loading {
+.admin-Clear, .admin-loading {
   padding: 32px 16px;
   text-align: center;
   color: var(--text-secondary);

@@ -4,8 +4,8 @@ sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 
 
 async def test():
-    from nanobot.adapter import KejiAdapter
-    adapter = KejiAdapter()
+    from nanobot.adapter import AstraMindAdapter
+    adapter = AstraMindAdapter()
     tools = adapter.tools
     tmp = tempfile.gettempdir()
 
@@ -21,7 +21,7 @@ async def test():
             return
         try:
             r = await tool.execute(**args)
-            if '错误' in r[:100] or 'Error' in r[:100]:
+            if 'Error' in r[:100] or 'Error' in r[:100]:
                 print('FAIL', name, ':', r[:80])
                 fail += 1
             else:
@@ -31,23 +31,23 @@ async def test():
             print('ERR ', name, ':', str(e)[:80])
             fail += 1
 
-    # 基础
+    # Basic
     await t('get_time', {})
     await t('calculator', {'expr': '1+2*3'})
     await t('knowledge_stats', {})
-    await t('run_code', {'code': 'print("hello keji")'})
+    await t('run_code', {'code': 'print("hello astramind")'})
 
-    # 文档 - 创建测试文件并验证
-    test_doc = os.path.join(tmp, 'keji_test_doc.docx')
-    await t('create_document', {'title': '测试', 'content': '测试内容', 'save_path': test_doc})
+    # Document - Fileverification
+    test_doc = os.path.join(tmp, 'astramind_test_doc.docx')
+    await t('create_document', {'title': '', 'content': 'test content', 'save_path': test_doc})
     if os.path.exists(test_doc):
         print('PASS create_document file exists')
         os.unlink(test_doc)
     else:
         print('FAIL create_document: file not created')
 
-    # 文件夹
-    test_dir = os.path.join(tmp, 'keji_test_dir')
+    # Folder
+    test_dir = os.path.join(tmp, 'astramind_test_dir')
     await t('create_folder', {'path': test_dir})
     if os.path.isdir(test_dir):
         print('PASS create_folder dir exists')
@@ -57,64 +57,64 @@ async def test():
     await t('browse_files', {'path': tmp})
     await t('search_files', {'pattern': '*.py', 'folder': '.'})
 
-    # 读文件
-    tf = os.path.join(tmp, 'keji_readtest.txt')
+    # File
+    tf = os.path.join(tmp, 'astramind_readtest.txt')
     with open(tf, 'w', encoding='utf-8') as f:
-        f.write('科吉测试内容')
+        f.write('AstraMindtest content')
     await t('read_document', {'path': tf})
     os.unlink(tf)
 
-    # 数据分析
+    # Data analysis
     await t('analyze_data', {'data_source': 'a,b\n1,2\n3,4'})
     await t('format_data', {'data': 'a,b\n3,4\n1,2', 'operation': 'sort', 'params': '0'})
 
-    # 知识库
+    # Knowledge Base
     await t('query_knowledge', {'query': 'test'})
     await t('index_knowledge', {'path': '.'})
 
-    # 表格
-    tbl = os.path.join(tmp, 'keji_test.xlsx')
-    await t('create_table', {'headers': '姓名,年龄', 'rows': '张三,25|李四,30', 'save_path': tbl})
+    # Table
+    tbl = os.path.join(tmp, 'astramind_test.xlsx')
+    await t('create_table', {'headers': 'Name,Age', 'rows': 'Alice,25|Bob,30', 'save_path': tbl})
     if os.path.exists(tbl):
         print('PASS create_table file exists')
         os.unlink(tbl)
     else:
         print('FAIL create_table: file not created')
 
-    # 压缩包
-    tf2 = os.path.join(tmp, 'keji_arc.txt')
+    # Archive
+    tf2 = os.path.join(tmp, 'astramind_arc.txt')
     with open(tf2, 'w') as f: f.write('test')
-    zip_p = os.path.join(tmp, 'keji_test.zip')
+    zip_p = os.path.join(tmp, 'astramind_test.zip')
     await t('create_archive', {'sources': tf2, 'output_path': zip_p})
     if os.path.exists(zip_p):
         print('PASS create_archive')
         await t('browse_archive', {'archive_path': zip_p})
-        ext_dir = os.path.join(tmp, 'keji_extract')
+        ext_dir = os.path.join(tmp, 'astramind_extract')
         await t('extract_archive', {'archive_path': zip_p, 'output_dir': ext_dir})
         os.unlink(zip_p)
     else:
         print('FAIL create_archive: file not created')
     os.unlink(tf2)
 
-    # 重命名
-    old = os.path.join(tmp, 'keji_old.txt')
-    new = os.path.join(tmp, 'keji_new.txt')
+    # rename
+    old = os.path.join(tmp, 'astramind_old.txt')
+    new = os.path.join(tmp, 'astramind_new.txt')
     with open(old, 'w') as f: f.write('test')
-    await t('rename_files', {'directory': tmp, 'pattern': 's/keji_old/keji_new/'})
+    await t('rename_files', {'directory': tmp, 'pattern': 's/astramind_old/astramind_new/'})
     if os.path.exists(new):
         print('PASS rename_files')
         os.unlink(new)
     else:
         print('FAIL rename_files')
 
-    # 去重
+    # deduplication
     await t('deduplicate_files', {'directory': tmp})
 
-    # 文件整理
+    # File organization
     await t('organize_files', {'source_dir': tmp, 'mode': 'flat', 'preview': True})
 
-    # 删除
-    tf3 = os.path.join(tmp, 'keji_del.txt')
+    # Delete
+    tf3 = os.path.join(tmp, 'astramind_del.txt')
     with open(tf3, 'w') as f: f.write('test')
     await t('delete_file', {'path': tf3, 'confirm': True})
 

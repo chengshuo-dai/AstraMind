@@ -1,4 +1,4 @@
-"""安全：API 鉴权、密钥解析、审计日志。"""
+""": API , Parse, audit log."""
 
 from core.security.auth import APIKeyMiddleware, get_security_settings, verify_api_key
 from core.security.audit import audit_file_access, audit_tool_call, get_audit_logger

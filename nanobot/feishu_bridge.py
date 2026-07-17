@@ -1,12 +1,7 @@
-"""飞书(Lark) ↔ KejiAdapter 桥接层
+"""Feishu/Lark bridge for AstraMindAdapter.
 
-将飞书渠道收到的消息路由到 KejiAdapter 的 chat/chat_stream，
-并把回复通过 FeishuChannel 的 CardKit 流式推送发回手机端。
-
-设计原则：
-- 不侵入 KejiAdapter 现有逻辑，Web 聊天不受影响
-- 利用 FeishuChannel 已有的 WebSocket 长连接、消息解析、媒体下载
-- 流式输出复用 chat_stream() 的 SSE 事件流，翻译为 CardKit 打字机效果
+Feishu inbound messages are forwarded to AstraMindAdapter chat streams, and
+streamed replies are sent back through the Feishu channel.
 """
 
 from __future__ import annotations
@@ -21,56 +16,51 @@ from nanobot.bus.events import InboundMessage, OutboundMessage
 from nanobot.bus.queue import MessageBus
 
 if TYPE_CHECKING:
-    from nanobot.adapter import KejiAdapter
+    from nanobot.adapter import AstraMindAdapter
 
 
 class FeishuBridge:
-    """将飞书消息路由到 KejiAdapter 并返回回复"""
+    """Forward Feishu messages to AstraMindAdapter and return replies."""
 
-    def __init__(self, adapter: KejiAdapter) -> None:
+    def __init__(self, adapter: AstraMindAdapter) -> None:
         self.adapter = adapter
         self.bus = MessageBus()
-        self.channel: Any = None  # FeishuChannel 实例
+        self.channel: Any = None
         self._running = False
         self._feishu_task: asyncio.Task | None = None
         self._inbound_task: asyncio.Task | None = None
-        # 每个 session 的串行锁，防止同一会话的并发写冲突
         self._session_locks: dict[str, asyncio.Lock] = {}
 
     async def start(self) -> None:
-        """启动飞书桥接：从 Keji 配置读取飞书渠道配置并启动"""
+        """Start the Feishu bridge from channels.feishu configuration."""
         feishu_cfg = self.adapter.config.get("channels", {}).get("feishu", {})
         if not feishu_cfg.get("enabled"):
-            logger.info("飞书渠道未启用（channels.feishu.enabled = false），跳过")
+            logger.info("Feishu bridge disabled: channels.feishu.enabled=false")
             return
 
         from nanobot.channels.feishu import FeishuChannel
 
-        # 验证必要字段
         app_id = feishu_cfg.get("app_id", "")
         app_secret = feishu_cfg.get("app_secret", "")
         if not app_id or not app_secret:
             logger.error(
-                "飞书渠道配置不完整：缺少 app_id 或 app_secret。"
-                "请在 config.yaml 的 channels.feishu 中填写。"
+                "Feishu bridge requires channels.feishu.app_id and app_secret in config.yaml"
             )
             return
 
         self._running = True
 
-        # 创建 FeishuChannel，传入自主创建的 bus
         self.channel = FeishuChannel(feishu_cfg, self.bus)
 
-        # 启动飞书 WebSocket 长连接（后台任务，会一直运行）
+        # Start the Feishu WebSocket connection in the background.
         self._feishu_task = asyncio.create_task(self.channel.start())
 
-        # 启动入站消息轮询
         self._inbound_task = asyncio.create_task(self._inbound_loop())
 
-        logger.info("✅ 飞书桥接层已启动，等待 WebSocket 连接...")
+        logger.info("Feishu bridge started; waiting for WebSocket messages")
 
     async def stop(self) -> None:
-        """停止飞书桥接"""
+        """Stop the Feishu bridge."""
         self._running = False
         if self.channel:
             await self.channel.stop()
@@ -81,10 +71,10 @@ class FeishuBridge:
                     await task
                 except asyncio.CancelledError:
                     pass
-        logger.info("飞书桥接层已停止")
+        logger.info("Feishu bridge stopped")
 
     async def _inbound_loop(self) -> None:
-        """轮询 MessageBus，收到飞书消息后异步处理"""
+        """Consume Feishu messages from the message bus."""
         while self._running:
             try:
                 msg = await asyncio.wait_for(
@@ -98,17 +88,16 @@ class FeishuBridge:
             if msg.channel != "feishu":
                 continue
 
-            # 每个消息独立处理，不阻塞轮询
             asyncio.create_task(self._process_message(msg))
 
     async def _process_message(self, msg: InboundMessage) -> None:
-        """处理一条飞书消息"""
+        """Process one Feishu message."""
         chat_id = msg.chat_id
         sid = msg.session_key
         content = msg.content or ""
         message_id = msg.metadata.get("message_id", "") if msg.metadata else ""
 
-        # 加 session 锁，避免同一会话多条消息并发写历史
+        # Serialize messages by session to preserve chat history order.
         lock = self._session_locks.setdefault(sid, asyncio.Lock())
         async with lock:
             try:
@@ -116,8 +105,8 @@ class FeishuBridge:
             except asyncio.CancelledError:
                 pass
             except Exception as e:
-                logger.exception("处理飞书消息失败 (chat_id={}): {}", chat_id, e)
-                await self._send_error(chat_id, f"处理消息时出错：{str(e)[:100]}")
+                logger.exception("Feishu message processing failed (chat_id={}): {}", chat_id, e)
+                await self._send_error(chat_id, f"Message processing error: {str(e)[:100]}")
 
     async def _handle_with_stream(
         self,
@@ -127,7 +116,7 @@ class FeishuBridge:
         message_id: str,
         media: list[str] | None = None,
     ) -> None:
-        """走流式对话，把输出实时推送到飞书"""
+        """Stream chat output to Feishu."""
         has_any_output = False
 
         async for event_str in self.adapter.chat_stream(
@@ -153,26 +142,24 @@ class FeishuBridge:
                     await self._send_delta(chat_id, token, message_id)
 
             elif phase == "error":
-                err = event.get("message", "未知错误")
+                err = event.get("message", "Unknown error")
                 await self._send_error(chat_id, err)
-                # 错误时也要结束流，防止前端死等
                 await self._send_stream_end(chat_id, message_id)
                 return
 
             elif phase == "done":
                 if not has_any_output:
-                    # 没有任何输出但完成了 —— 说明是纯工具调用（无最终回答）
-                    await self._send_delta(chat_id, "任务已完成 ✅", message_id)
+                    # No text was streamed; usually the model only used tools.
+                    await self._send_delta(chat_id, "completed ✅", message_id)
                 await self._send_stream_end(chat_id, message_id)
                 return
 
-        # 流意外结束（没有 done 事件）
         await self._send_stream_end(chat_id, message_id)
 
-    # ── 飞书消息发送辅助 ──
+    # ── Feishu message sending ──
 
     async def _send_delta(self, chat_id: str, text: str, message_id: str = "") -> None:
-        """推送文本块（打字机效果）"""
+        """Send a streamed text delta."""
         if not self.channel:
             return
         meta: dict[str, Any] = {}
@@ -181,19 +168,19 @@ class FeishuBridge:
         try:
             await self.channel.send_delta(chat_id, text, meta)
         except Exception as e:
-            logger.warning("飞书 send_delta 失败: {}", e)
+            logger.warning("Feishu send_delta failed: {}", e)
 
     async def _send_tool_hint(self, chat_id: str, text: str) -> None:
-        """推送工具调用提示"""
+        """Send a tool-call hint."""
         if not self.channel:
             return
         try:
             await self.channel.send_delta(chat_id, text, {"_tool_hint": True})
         except Exception as e:
-            logger.warning("飞书 tool_hint 发送失败: {}", e)
+            logger.warning("Feishu tool hint send failed: {}", e)
 
     async def _send_stream_end(self, chat_id: str, message_id: str = "") -> None:
-        """结束流式推送"""
+        """"""
         if not self.channel:
             return
         meta: dict[str, Any] = {"_stream_end": True}
@@ -202,10 +189,10 @@ class FeishuBridge:
         try:
             await self.channel.send_delta(chat_id, "", meta)
         except Exception as e:
-            logger.warning("飞书 stream_end 发送失败: {}", e)
+            logger.warning("Feishu stream end send failed: {}", e)
 
     async def _send_error(self, chat_id: str, err_msg: str) -> None:
-        """发送错误消息"""
+        """Send an error message."""
         if not self.channel:
             return
         try:
@@ -217,4 +204,4 @@ class FeishuBridge:
                 )
             )
         except Exception as e:
-            logger.warning("飞书错误消息发送失败: {}", e)
+            logger.warning("Feishu error message send failed: {}", e)

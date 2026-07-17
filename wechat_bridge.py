@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""科吉 × 微信 Bot — 桥接启动器
+"""AstraMind x WeChat Bot — bridge launcher
 
-用法:
-    python wechat_bridge.py            # 正常启动
-    python wechat_bridge.py --reset    # 清除登录状态，重新扫码
+Usage:
+    python wechat_bridge.py            # normal startup
+    python wechat_bridge.py --reset    # Clear login state and scan the QR code again
 
-流程:
-    1. 加载/创建科吉 Agent
-    2. 微信扫码登录（iLink Bot API）
-    3. 开始轮询微信消息 → 调用科吉 → 回复
+Flow:
+    1. load/createAstraMind Agent
+    2. WeChat QR-code login(iLink Bot API)
+    3. start pollingWeChatmessage → callAstraMind → reply
 """
 
 import sys
@@ -17,10 +17,10 @@ import logging
 import argparse
 import time
 
-# 确保项目根目录在 sys.path
+# Ensure the project root is in sys.path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-# 解决 Windows 编码问题
+# Fix Windows encoding issues
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 from core.wechat.bridge import WeChatBridge
@@ -28,35 +28,35 @@ from core.logger import setup_logger
 
 
 def main():
-    parser = argparse.ArgumentParser(description="科吉 × 微信 Bot 桥接")
+    parser = argparse.ArgumentParser(description="AstraMind x WeChat Bot bridge")
     parser.add_argument(
         "--reset",
         action="store_true",
-        help="清除登录状态，重新扫码",
+        help="Clear login state and scan the QR code again",
     )
     parser.add_argument(
         "--session",
         default="data/wechat_session.json",
-        help="微信会话文件路径（默认 data/wechat_session.json）",
+        help="WeChat session file path (default data/wechat_session.json)",
     )
     args = parser.parse_args()
 
-    # 设置日志
-    setup_logger("keji", level="INFO", log_file="logs/wechat.log")
+    # Set up logging
+    setup_logger("astramind", level="INFO", log_file="logs/wechat.log")
 
-    # 清除登录状态
+    # Sign inStatus
     if args.reset:
         session_path = os.path.join(
             os.path.dirname(__file__), args.session
         )
         if os.path.exists(session_path):
             os.unlink(session_path)
-            print("✅ 登录状态已清除")
+            print("✅ Login state cleared")
         return
 
     print("=" * 50)
-    print("  科吉 × 微信 Bot")
-    print("  企业级 AI 助手 · 微信版")
+    print("  AstraMind x WeChat Bot")
+    print("  enterprise-grade AI assistant for WeChat")
     print("=" * 50)
     print()
 
@@ -64,21 +64,21 @@ def main():
 
     try:
         if bridge.start():
-            print("\n✅ 科吉微信 Bot 已启动！")
-            print("  现在可以去微信发消息了。")
-            print("  按 Ctrl+C 停止服务\n")
+            print("\n✅ AstraMind WeChat Bot started!")
+            print("  You can now send messages in WeChat.")
+            print("  Press Ctrl+C to stop the service\n")
 
-            # 保持主线程运行
+            # Keep the main thread running
             while True:
                 time.sleep(1)
         else:
-            print("\n❌ 启动失败，请检查日志")
+            print("\n❌ Startup failed; check logs")
             sys.exit(1)
     except KeyboardInterrupt:
-        print("\n\n正在停止...")
+        print("\n\nStopping...")
     finally:
         bridge.stop()
-        print("科吉微信 Bot 已停止")
+        print("AstraMind WeChat Bot stopped")
 
 
 if __name__ == "__main__":

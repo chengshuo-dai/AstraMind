@@ -1,4 +1,4 @@
-"""对话持久化：nanobot 会话文件 + SQLite（供历史列表与管理页）。"""
+"""Chat: nanobot sessionFile + SQLite(HistorylistAdminpage)."""
 
 from __future__ import annotations
 
@@ -16,18 +16,18 @@ def parse_session_user_and_conv(session_key: str) -> tuple[str | None, str]:
 
 
 def sync_session_to_db(session_key: str, query: str, reply: str, thinking: str = "") -> None:
-    """将一轮对话写入 SQLite，便于历史列表与管理员查看。"""
+    """ChatWrite SQLite, HistorylistAdministrator."""
     user_id, conv_id = parse_session_user_and_conv(session_key)
     if not user_id:
         return
     db = get_db()
-    title = (query or "").strip()[:50] or "新对话"
+    title = (query or "").strip()[:50] or "New Chat"
     db.ensure_conversation_owned(conv_id, user_id, title=title)
     if query:
         db.add_message(conv_id, "user", query)
     content = reply or ""
     if thinking and not content:
-        content = f"（思考过程）\n{thinking[:2000]}"
+        content = f"(Reasoning trace)\n{thinking[:2000]}"
     if content:
         db.add_message(conv_id, "assistant", content)
 
@@ -40,7 +40,7 @@ def persist_chat_turn(
     *,
     thinking: str = "",
 ) -> None:
-    """保存到 nanobot JSONL 并同步 DB。"""
+    """Save nanobot JSONL  DB."""
     reply = (getattr(run_result, "final_content", None) or "") if run_result else ""
     try:
         session = session_manager.get_or_create(session_key)

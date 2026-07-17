@@ -1,6 +1,6 @@
 ---
 name: frontend-design
-description: 创建独具特色、生产级品质的前端界面。适用于网页组件、落地页、仪表盘、React 组件、HTML/CSS 布局等前端开发场景。
+description: , firstpage.pagegroup, page, Table, React group, HTML/CSS etc.firstscenario.
 license: Complete terms in LICENSE.txt
 ---
 

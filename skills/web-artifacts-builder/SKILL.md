@@ -1,6 +1,6 @@
 ---
 name: web-artifacts-builder
-description: 使用 React、Tailwind CSS、shadcn/ui 等现代前端技术创建复杂 HTML 工件的工具套件。适用于需要状态管理、路由的复合型项目。
+description: Use React, Tailwind CSS, shadcn/ui etc.first HTML Tools.StatusAdmin, items.
 license: Complete terms in LICENSE.txt
 ---
 

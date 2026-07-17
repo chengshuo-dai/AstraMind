@@ -1,9 +1,9 @@
-"""企业微信客户端 —— 自建应用消息收发
+"""WeComclient —— custom appmessage
 
-发送：HTTP API（通用）
-接收：支持两种模式
-  1. WebSocket 长连接（智能机器人，无需公网 URL）
-  2. HTTP Callback（自建应用，需公网 URL/HTTPS）
+Send: HTTP API()
+: supportMode
+  1. WebSocket connection(,  URL)
+  2. HTTP Callback(custom app,  URL/HTTPS)
 """
 
 import json
@@ -15,15 +15,15 @@ from dataclasses import dataclass, field
 
 import requests
 
-logger = logging.getLogger("keji.wechat.work")
+logger = logging.getLogger("astramind.wechat.work")
 
 API_BASE = "https://qyapi.weixin.qq.com/cgi-bin"
-TOKEN_EXPIRE_BUFFER = 300  # 提前 5 分钟刷新 Token
+TOKEN_EXPIRE_BUFFER = 300  # first 5 Refresh Token
 
 
 @dataclass
 class WorkConfig:
-    """企业微信配置"""
+    """WeComconfiguration"""
     corp_id: str = ""
     agent_id: str = ""
     corp_secret: str = ""
@@ -31,7 +31,7 @@ class WorkConfig:
 
 @dataclass
 class WorkMessage:
-    """企业微信消息"""
+    """WeCommessage"""
     from_user: str = ""
     content: str = ""
     msg_type: str = "text"
@@ -40,7 +40,7 @@ class WorkMessage:
 
 
 class WorkClient:
-    """企业微信 API 客户端"""
+    """WeCom API client"""
 
     def __init__(self, config: WorkConfig = None):
         self.config = config or WorkConfig()
@@ -50,10 +50,10 @@ class WorkClient:
     def is_configured(self) -> bool:
         return bool(self.config.corp_id and self.config.corp_secret)
 
-    # ──── Token 管理 ────
+    # ──── Token Admin ────
 
     def _get_token(self) -> str:
-        """获取 access_token（自动缓存刷新）"""
+        """ access_token(cacheRefresh)"""
         if self._token and time.time() < self._token_expires:
             return self._token
 
@@ -77,10 +77,10 @@ class WorkClient:
             logger.error("Get token error: %s", e)
             return ""
 
-    # ──── 发送消息 ────
+    # ──── Sendmessage ────
 
     def send_text(self, to_user: str, content: str, agent_id: str = "") -> bool:
-        """发送文本消息到企业微信"""
+        """SendtextmessageWeCom"""
         token = self._get_token()
         if not token:
             return False
@@ -97,7 +97,7 @@ class WorkClient:
             resp = requests.post(url, json=payload, timeout=15)
             data = resp.json()
             if data.get("errcode") == 0:
-                logger.info("已发送消息到 %s: %.60s", to_user, content)
+                logger.info("Sendmessage %s: %.60s", to_user, content)
                 return True
             else:
                 logger.error("Send message failed: %s", data)
@@ -107,7 +107,7 @@ class WorkClient:
             return False
 
     def send_markdown(self, to_user: str, content: str, agent_id: str = "") -> bool:
-        """发送 Markdown 消息"""
+        """Send Markdown message"""
         token = self._get_token()
         if not token:
             return False
@@ -128,35 +128,35 @@ class WorkClient:
             logger.error("Send markdown error: %s", e)
             return False
 
-    # ──── 连接测试 ────
+    # ──── connection ────
 
     def test_connection(self) -> tuple[bool, str]:
-        """测试企业微信连接是否正常"""
+        """WeComconnectionyesnonormal"""
         token = self._get_token()
         if not token:
-            return False, "获取 Token 失败，请检查 CorpID 和 Secret"
+            return False, " Token failed, check CorpID and Secret"
 
-        # 简单测试：获取企业信息
+        # : information
         url = f"{API_BASE}/agent/get?access_token={token}&agentid={self.config.agent_id}"
         try:
             resp = requests.get(url, timeout=10)
             data = resp.json()
             if data.get("errcode") == 0:
-                name = data.get("name", "未知应用")
-                return True, f"连接成功！应用: {name}"
+                name = data.get("name", "Unknown")
+                return True, f"connection succeeded!: {name}"
             else:
-                return False, data.get("errmsg", "未知错误")
+                return False, data.get("errmsg", "Unknown error")
         except Exception as e:
             return False, str(e)
 
 
-# ──── WebSocket 消息接收（智能机器人模式）────
+# ──── WebSocket message(Mode)────
 
 class WorkWSReceiver:
-    """企业微信 WebSocket 消息接收器
+    """WeCom WebSocket message
 
-    通过长连接接收企业微信消息，无需公网 URL。
-    需要企业微信后台启用「智能机器人」功能。
+    allowconnectionWeCommessage,  URL.
+    WeCombackground''.
     """
 
     WS_URL = "wss://openws.work.weixin.qq.com"
@@ -169,10 +169,10 @@ class WorkWSReceiver:
         self.on_message: Optional[Callable] = None
 
     def start(self):
-        """启动 WebSocket 接收（暂未实现，需要 websocket 库）"""
-        logger.info("WebSocket receiver: 需要安装 websocket-client 库")
+        """start WebSocket (,  websocket )"""
+        logger.info("WebSocket receiver:  websocket-client ")
         logger.info("pip install websocket-client")
-        # TODO: 实现 WebSocket 长连接
+        # TODO:  WebSocket connection
 
     def stop(self):
         self._running = False

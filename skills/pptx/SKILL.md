@@ -1,6 +1,6 @@
 ---
 name: pptx
-description: 处理 .pptx 演示文稿的一切操作。包括创建幻灯片、读取解析内容、编辑修改、合并拆分、模板应用、演讲备注等场景。
+description: process .pptx demooperation.Slides, ReadParseContent, Edit, , template, Notesetc.scenario.
 license: Proprietary. LICENSE.txt has complete terms
 ---
 

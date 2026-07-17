@@ -22,7 +22,7 @@ class JsonFormatter(logging.Formatter):
 
 
 def setup_logger(
-    name: str = "keji",
+    name: str = "astramind",
     level: str = "INFO",
     log_file: Optional[str] = None,
     fmt: str = "json",
@@ -30,7 +30,7 @@ def setup_logger(
     logger = logging.getLogger(name)
     logger.setLevel(getattr(logging, level.upper(), logging.INFO))
     logger.handlers.clear()
-    logger.propagate = True  # 让 MemoryLogHandler（挂在 root）能捕获日志
+    logger.propagate = True  #  MemoryLogHandler(in root)logs
 
     if fmt == "json":
         formatter = JsonFormatter()

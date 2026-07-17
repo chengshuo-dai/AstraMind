@@ -1,6 +1,6 @@
 ---
 name: iceberg
-description: Apache Iceberg 表格式专家知识，用于构建数据湖仓一体架构。涵盖表结构演进、ACID事务、快照隔离、分区演化、时间回溯、压缩合并以及与 Spark/Flink/Trino/Athena 等引擎的集成。
+description: Apache Iceberg TableFormat, data.Table, ACID, , , time,  Spark/Flink/Trino/Athena etc.engine.
 ---
 
 # Apache Iceberg Expert

@@ -1,4 +1,4 @@
-"""科吉业务工具 — 直接 import 函数调用，不走 CLI 子进程"""
+"""AstraMind tool adapter for direct imports and CLI fallback execution."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from nanobot.agent.tools.base import Tool
 from nanobot.agent.tools.registry import ToolRegistry
 
 
-# ── 工具函数缓存（按需导入，避免启动时全部加载）──
+# Cache imported tool functions at startup.
 
 _FUNC_CACHE: dict[str, Callable] = {}
 _MODULES = ["core.new_tools", "core.archive_tools", "core.ocr_tools",
@@ -35,10 +35,10 @@ def _get_func(name: str) -> Callable | None:
     return None
 
 
-# ── 科吉工具类 ──
+# ── AstraMind tool wrapper ──
 
-class KejiTool(Tool):
-    """通用科吉工具包装：import 函数 -> asyncio.to_thread 执行"""
+class AstraMindTool(Tool):
+    """Execute an AstraMind tool via direct import or CLI fallback."""
 
     def __init__(self, name: str, description: str, param_schema: dict, required: list[str] | None = None):
         self._name = name
@@ -67,7 +67,7 @@ class KejiTool(Tool):
             if self._func is not None:
                 result = await asyncio.to_thread(self._func, **kwargs)
                 return str(result)[:4000]
-            # 回退 CLI
+            # fallback CLI
             import subprocess, sys, json as _j, os as _os
             cli = str(Path(__file__).resolve().parent.parent / "cli.py")
             env = {**_os.environ, "PYTHONIOENCODING": "utf-8"}
@@ -84,118 +84,118 @@ class KejiTool(Tool):
                         return str(obj["result"])[:4000]
                 except _j.JSONDecodeError:
                     continue
-            return (proc.stderr or "")[-300:] or "(无输出)"
+            return (proc.stderr or "")[-300:] or "(No output)"
         except asyncio.TimeoutError:
-            return f"超时: {self._name}"
+            return f"timeout: {self._name}"
         except Exception as e:
-            return f"错误: {type(e).__name__}: {str(e)[:200]}"
+            return f"Error: {type(e).__name__}: {str(e)[:200]}"
 
 
-# ── 工具定义 ──
+# ── Tools ──
 
 # (name, description, properties_dict, required_list_or_None)
 TOOL_DEFS: list[tuple[str, str, dict, list[str] | None]] = [
-    ("create_document", "创建Word文档，save_path必须含.docx扩展名",
-     {"title": {"type": "string", "description": "文档标题"},
-      "content": {"type": "string", "description": "正文内容"},
-      "save_path": {"type": "string", "description": "保存路径，必须含.docx"},
-      "count": {"type": "integer", "description": "份数，默认1"}},
+    ("create_document", "Create a Word document. save_path must include a .docx filename.",
+     {"title": {"type": "string", "description": "Document title"},
+      "content": {"type": "string", "description": "Body content"},
+      "save_path": {"type": "string", "description": "Save path including .docx"},
+      "count": {"type": "integer", "description": "Number of generated items, default 1"}},
      ["title", "save_path"]),
-    ("create_table", "创建Excel表格",
-     {"headers": {"type": "string", "description": "表头逗号分隔"},
-      "rows": {"type": "string", "description": "行数据|分隔"},
-      "save_path": {"type": "string", "description": "保存路径"}},
+    ("create_table", "create Excel table",
+     {"headers": {"type": "string", "description": "Header"},
+      "rows": {"type": "string", "description": "Rows|"},
+      "save_path": {"type": "string", "description": "SavePath"}},
      ["headers", "save_path"]),
-    ("create_presentation", "创建PPT",
-     {"title": {"type": "string"}, "slides": {"type": "string", "description": "JSON数组"},
+    ("create_presentation", "create presentation",
+     {"title": {"type": "string"}, "slides": {"type": "string", "description": "JSON slide list"},
       "save_path": {"type": "string"}},
      ["title", "save_path"]),
-    ("read_document", "读取PDF/Word/Excel/PPT文档内容",
+    ("read_document", "Read PDF, Word, Excel, or PowerPoint document content",
      {"path": {"type": "string"}},
      ["path"]),
-    ("delete_file", "删除文件（需确认）",
-     {"path": {"type": "string"}, "confirm": {"type": "boolean", "description": "确认删除"}},
+    ("delete_file", "Delete file(requires confirmation)",
+     {"path": {"type": "string"}, "confirm": {"type": "boolean", "description": "confirmDelete"}},
      ["path", "confirm"]),
-    ("knowledge_stats", "知识库统计", {}, []),
-    ("list_allowed_directories", "列出全局文件沙箱允许访问的目录", {}, []),
+    ("knowledge_stats", "Knowledge Base Stats", {}, []),
+    ("list_allowed_directories", "List allowed file-access directories", {}, []),
 
-    # ── 基础工具 ──
-    ("get_time", "获取当前日期时间", {}, []),
-    ("calculator", "计算数学表达式", {"expr": {"type": "string", "description": "如 1+2*3"}}, ["expr"]),
-    ("run_code", "执行Python代码完成任意任务", {"code": {"type": "string", "description": "Python代码"}}, ["code"]),
+    # ── BasicTools ──
+    ("get_time", "Get the current date and time", {}, []),
+    ("calculator", "Calculate an expression", {"expr": {"type": "string", "description": "Example: 1+2*3"}}, ["expr"]),
+    ("run_code", "Execute Python code", {"code": {"type": "string", "description": "Python code"}}, ["code"]),
 
-    # ── 数据处理 ──
-    ("analyze_data", "分析CSV/Excel数据，计算统计指标", {"data_source": {"type": "string"}, "column": {"type": "string"}}, []),
-    ("format_data", "格式化数据，支持排序/筛选/转置", {"data": {"type": "string"}, "operation": {"type": "string"}}, ["data"]),
-    ("clean_data", "数据清洗", {"data_source": {"type": "string"}}, []),
-    ("convert_data", "格式转换", {"data_source": {"type": "string"}, "target_format": {"type": "string"}}, []),
-    ("etl_pipeline", "ETL数据处理", {"source": {"type": "string"}, "operations": {"type": "string"}}, []),
+    # ── Data processing ──
+    ("analyze_data", "Analyze CSV or Excel data and return statistics", {"data_source": {"type": "string"}, "column": {"type": "string"}}, []),
+    ("format_data", "Format data with a supported operation", {"data": {"type": "string"}, "operation": {"type": "string"}}, ["data"]),
+    ("clean_data", "Data cleaning", {"data_source": {"type": "string"}}, []),
+    ("convert_data", "Format conversion", {"data_source": {"type": "string"}, "target_format": {"type": "string"}}, []),
+    ("etl_pipeline", "Run an ETL data-processing pipeline", {"source": {"type": "string"}, "operations": {"type": "string"}}, []),
 
-    # ── 知识库 ──
-    ("query_knowledge", "知识库语义检索", {"query": {"type": "string"}}, ["query"]),
-    ("index_knowledge", "索引文件到知识库", {"path": {"type": "string"}}, ["path"]),
-    ("remove_from_knowledge", "从知识库删除文档", {"name": {"type": "string"}}, ["name"]),
+    # ── Knowledge Base ──
+    ("query_knowledge", "Semantic retrieval from the knowledge base", {"query": {"type": "string"}}, ["query"]),
+    ("index_knowledge", "Index a file or folder into the knowledge base", {"path": {"type": "string"}}, ["path"]),
+    ("remove_from_knowledge", "Delete a document from the knowledge base", {"name": {"type": "string"}}, ["name"]),
 
     # ── OCR ──
-    ("ocr_image", "图片文字识别", {"image_path": {"type": "string"}}, ["image_path"]),
-    ("ocr_pdf", "PDF文字识别", {"pdf_path": {"type": "string"}}, ["pdf_path"]),
-    ("ocr_batch", "批量OCR识别", {"directory": {"type": "string"}}, ["directory"]),
+    ("ocr_image", "Image OCR", {"image_path": {"type": "string"}}, ["image_path"]),
+    ("ocr_pdf", "PDFOCR", {"pdf_path": {"type": "string"}}, ["pdf_path"]),
+    ("ocr_batch", "Run OCR over a folder", {"directory": {"type": "string"}}, ["directory"]),
 
-    # ── 压缩包 ──
-    ("browse_archive", "浏览压缩包内容", {"path": {"type": "string", "description": "压缩包路径"}}, ["path"]),
-    ("extract_archive", "解压压缩包", {"path": {"type": "string", "description": "压缩包路径"}, "output_dir": {"type": "string"}}, ["path"]),
-    ("create_archive", "创建压缩包", {"sources": {"type": "string"}, "output_path": {"type": "string"}}, ["sources", "output_path"]),
+    # ── Archive ──
+    ("browse_archive", "browse archive content", {"path": {"type": "string", "description": "ArchivePath"}}, ["path"]),
+    ("extract_archive", "extract archive", {"path": {"type": "string", "description": "ArchivePath"}, "output_dir": {"type": "string"}}, ["path"]),
+    ("create_archive", "create archive", {"sources": {"type": "string"}, "output_path": {"type": "string"}}, ["sources", "output_path"]),
 
-    # ── 邮件 ──
-    ("parse_email", "解析邮件文件", {"file_path": {"type": "string"}}, ["file_path"]),
-    ("batch_parse_emails", "批量解析邮件", {"directory": {"type": "string"}}, ["directory"]),
-    ("extract_email_attachments", "提取邮件附件", {"file_path": {"type": "string"}, "output_dir": {"type": "string"}}, ["file_path"]),
+    # ── Email ──
+    ("parse_email", "Parse an email file", {"file_path": {"type": "string"}}, ["file_path"]),
+    ("batch_parse_emails", "batch parse emails", {"directory": {"type": "string"}}, ["directory"]),
+    ("extract_email_attachments", "extract email attachment", {"file_path": {"type": "string"}, "output_dir": {"type": "string"}}, ["file_path"]),
 
-    # ── 文件整理 ──
-    ("organize_files", "按类型自动分类整理文件", {"source_dir": {"type": "string"}, "mode": {"type": "string"}}, []),
-    ("rename_files", "批量重命名文件。模式: prefix(加前缀)/suffix(加后缀)/replace(替换)/number(编号)", {"directory": {"type": "string"}, "pattern": {"type": "string", "description": "模式: prefix/suffix/replace/regex/number"}, "value": {"type": "string", "description": "模式参数"}}, ["directory"]),
-    ("deduplicate_files", "文件去重", {"directory": {"type": "string"}}, ["directory"]),
+    # ── File organization ──
+    ("organize_files", "Categorize files by type, date, size, or flat directory", {"source_dir": {"type": "string"}, "mode": {"type": "string"}}, []),
+    ("rename_files", "Batch rename files. Modes: prefix, suffix, replace, regex, number.", {"directory": {"type": "string"}, "pattern": {"type": "string", "description": "Mode: prefix/suffix/replace/regex/number"}, "value": {"type": "string", "description": "Mode parameter"}}, ["directory"]),
+    ("deduplicate_files", "Deduplicate files", {"directory": {"type": "string"}}, ["directory"]),
 
-    # ── 输出验证工具 ──
-    ("verify_output", "验证输出文件数据的完整性：检查行数、空值、列名、合计一致性。支持指定 Sheet 和数值合计校验",
-     {"path": {"type": "string", "description": "要验证的文件路径"},
-      "expect_rows": {"type": "integer", "description": "期望的数据行数（0=不检查，排除表头行）"},
-      "check_columns": {"type": "string", "description": "需要存在的列名，逗号分隔"},
-      "sheet_name": {"type": "string", "description": "Excel Sheet 名（空=全部 sheet）"},
-      "check_sum": {"type": "string", "description": "合计校验，格式 '列名=期望值' 或多个用分号隔开。如 '金额=1000' 或 '金额=-'（自动求和）"}},
+    # ── Output validation tool ──
+    ("verify_output", "Verify output file data: row count, empty values, column names, and totals.",
+     {"path": {"type": "string", "description": "File path to verify"},
+      "expect_rows": {"type": "integer", "description": "Expected data row count (0=do not check, excluding header row)"},
+      "check_columns": {"type": "string", "description": "Required column names, comma-separated"},
+      "sheet_name": {"type": "string", "description": "Excel Sheet name(empty=all sheets)"},
+      "check_sum": {"type": "string", "description": "Total check, for example 'Amount=1000' or 'Amount=-' to report only"}},
      ["path"]),
 
-    # ── 数据库工具 ──
-    ("db_connect", "连接数据库（MySQL/PostgreSQL），返回连接ID",
-     {"db_type": {"type": "string", "description": "mysql 或 postgresql"},
+    # ── DatabaseTools ──
+    ("db_connect", "Connect to a database (MySQL/PostgreSQL) and return a connection ID",
+     {"db_type": {"type": "string", "description": "mysql or postgresql"},
       "host": {"type": "string"}, "port": {"type": "integer"},
       "database": {"type": "string"}, "username": {"type": "string"},
       "password": {"type": "string"}},
      ["db_type", "host", "database", "username", "password"]),
-    ("db_list_tables", "列出数据库中的所有表",
+    ("db_list_tables", "List all database tables",
      {"connection_id": {"type": "string"}}, ["connection_id"]),
-    ("db_describe_table", "查看表结构详情",
+    ("db_describe_table", "view table schema details",
      {"connection_id": {"type": "string"}, "table_name": {"type": "string"}},
      ["connection_id", "table_name"]),
-    ("db_execute_query", "执行 SQL 查询并返回结果",
+    ("db_execute_query", "Execute SQL query and return results",
      {"connection_id": {"type": "string"}, "sql": {"type": "string"},
-      "limit": {"type": "integer", "description": "返回行数上限，默认100"}},
+      "limit": {"type": "integer", "description": "Maximum returned rows, default 100"}},
      ["connection_id", "sql"]),
-    ("db_test_connection", "测试数据库连接",
+    ("db_test_connection", "Test a database connection",
      {"db_type": {"type": "string"}, "host": {"type": "string"},
       "port": {"type": "integer"}, "database": {"type": "string"},
       "username": {"type": "string"}, "password": {"type": "string"}},
      ["db_type", "host", "database", "username", "password"]),
-    ("db_disconnect", "断开数据库连接",
+    ("db_disconnect", "Disconnect database",
      {"connection_id": {"type": "string"}}, ["connection_id"]),
 ]
 
 
-def register_keji_tools(registry: ToolRegistry, project_root: Path):
+def register_astramind_tools(registry: ToolRegistry, project_root: Path):
     for item in TOOL_DEFS:
         name, desc, params, required = item[0], item[1], item[2], item[3] if len(item) > 3 else None
         try:
-            registry.register(KejiTool(name, desc, params, required))
+            registry.register(AstraMindTool(name, desc, params, required))
         except Exception as e:
-            logger.warning("注册 {} 失败: {}", name, e)
-    logger.info("科吉工具注册完成: {} 个", len(TOOL_DEFS))
+            logger.warning("Registering tool {} failed: {}", name, e)
+    logger.info("Registered {} AstraMind tools", len(TOOL_DEFS))

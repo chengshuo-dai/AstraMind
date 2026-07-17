@@ -1,4 +1,4 @@
-"""工具结果剪枝（无 LLM），供 nanobot 与 legacy agent 共用。"""
+"""ToolsResult( LLM),  nanobot  legacy agent total."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ _CHARS_PER_TOKEN = 4
 
 def summarize_tool_result(tool_name: str, result: str, args: dict | None = None) -> str:
     if not result:
-        return f"[{tool_name}] 返回空"
+        return f"[{tool_name}] Returnempty"
 
     content_len = len(result)
     line_count = result.count("\n") + 1 if result.strip() else 0
@@ -22,22 +22,22 @@ def summarize_tool_result(tool_name: str, result: str, args: dict | None = None)
     if tool_name == "calculator":
         return f"[calculator] {result[:80]}"
     if tool_name == "read_file":
-        return f"[read_file] 读取 {args.get('filename', '?')} ({content_len:,} 字符)"
+        return f"[read_file] Read {args.get('filename', '?')} ({content_len:,} characters)"
     if tool_name == "web_search":
-        return f"[web_search] 搜索 '{args.get('query', '?')}' ({content_len:,} 字符结果)"
+        return f"[web_search]  '{args.get('query', '?')}' ({content_len:,} charactersResult)"
     if tool_name == "browse_files":
-        return f"[browse_files] 浏览 {args.get('path', '?')} ({line_count} 项)"
+        return f"[browse_files] browse {args.get('path', '?')} ({line_count} items)"
     if tool_name == "search_files":
-        return f"[search_files] 搜索 '{args.get('pattern', '?')}' ({line_count} 行)"
+        return f"[search_files]  '{args.get('pattern', '?')}' ({line_count} row)"
     if tool_name == "read_document":
-        return f"[read_document] 读取 {args.get('path', '?')} ({content_len:,} 字符)"
+        return f"[read_document] Read {args.get('path', '?')} ({content_len:,} characters)"
     if tool_name == "query_knowledge":
-        return f"[query_knowledge] 检索 '{args.get('query', '?')}' ({line_count} 条)"
+        return f"[query_knowledge]  '{args.get('query', '?')}' ({line_count} items)"
 
     first_arg = ""
     for k, v in list(args.items())[:2]:
         first_arg += f" {k}={str(v)[:40]}"
-    return f"[{tool_name}]{first_arg} ({content_len:,} 字符, {line_count} 行)"
+    return f"[{tool_name}]{first_arg} ({content_len:,} characters, {line_count} row)"
 
 
 def should_prune_messages(messages: list[dict]) -> bool:

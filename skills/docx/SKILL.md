@@ -1,6 +1,6 @@
 ---
 name: docx
-description: 创建、读取、编辑和操作 Word 文档(.docx)。支持目录、页眉页脚、格式化和内容提取等专业文档处理功能。
+description: , Read, Editandoperation Word Document(.docx).support, headerfooter, FormatandContentextractetc.Document processing.
 license: Proprietary. LICENSE.txt has complete terms
 ---
 

@@ -1,25 +1,25 @@
 @echo off
 chcp 65001 >nul
-title 构建科吉 AI 助手
+title Build AstraMind Agent
 
 echo ============================================
-echo     科吉 AI 助手 — 构建打包脚本
+echo     AstraMind Agent - Build Script
 echo ============================================
 echo.
 
 cd /d "%~dp0"
 
-:: 检查虚拟环境
+:: Check virtual environment
 if not exist "venv\Scripts\python.exe" (
-    echo [1/3] 创建虚拟环境...
+    echo [1/3] Creating virtual environment...
     python -m venv venv
 )
 
-echo [1/3] 安装依赖...
+echo [1/3] Installing dependencies...
 "venv\Scripts\pip.exe" install -q pyinstaller 2>nul
 
-echo [2/3] 打包应用程序...
-"venv\Scripts\pyinstaller.exe" --onefile --name "科吉AI助手" ^
+echo [2/3] Packaging application...
+"venv\Scripts\pyinstaller.exe" --onefile --name "AstraMindAgent" ^
   --add-data "web;web" ^
   --add-data "knowledge;knowledge" ^
   --add-data "config.yaml;." ^
@@ -46,19 +46,19 @@ echo [2/3] 打包应用程序...
   desktop.py
 
 if %errorlevel% neq 0 (
-    echo [错误] 打包失败！
+    echo [ERROR] Packaging failed.
     pause
     exit /b 1
 )
 
-echo [3/3] 创建桌面快捷方式...
+echo [3/3] Creating desktop shortcut...
 powershell -ExecutionPolicy Bypass -File "install_shortcut.ps1"
 
 echo.
 echo ============================================
-echo     构建完成！
-echo     可执行文件: dist\科吉AI助手.exe
-echo     桌面快捷方式已创建
+echo     Build complete.
+echo     Executable: dist\AstraMindAgent.exe
+echo     Desktop shortcut created.
 echo ============================================
 echo.
 

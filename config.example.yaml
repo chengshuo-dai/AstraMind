@@ -1,28 +1,28 @@
-# 复制为 config.yaml 后配置环境变量（config.yaml 已在 .gitignore 中）
+# Copy this file to config.yaml, then configure environment variables. config.yaml is ignored by Git.
 # cp config.example.yaml config.yaml
-# 参考 .env.example 设置 KEJI_API_KEY、DEEPSEEK_API_KEY 等
+# Use .env.example as a reference for ASTRAMIND_API_KEY, DEEPSEEK_API_KEY, and related secrets.
 
 security:
   enabled: true
   auth_mode: both
-  api_key: ${KEJI_API_KEY}
-  jwt_secret: ${KEJI_JWT_SECRET}
+  api_key: ${ASTRAMIND_API_KEY}
+  jwt_secret: ${ASTRAMIND_JWT_SECRET}
   jwt_expire_hours: 72
   allow_localhost_without_auth: false
   public_paths: []
   bootstrap_admin:
     username: admin
-    password: ${KEJI_ADMIN_PASSWORD}
-    display_name: 系统管理员
-  # 全局文件沙箱：内置工具、run_code、网页文件浏览、exec 等均只能访问下方 mcp 允许目录
+    password: ${ASTRAMIND_ADMIN_PASSWORD}
+    display_name: System Administrator
+  # Global filesystem sandbox: built-in tools, run_code, file browsing, and exec are limited to the allowed MCP directories below.
   filesystem_sandbox: true
 
-# 团队文件工作区（部署在 A 机；内网用户通过网页访问此目录）
+# Team file workspace for local or LAN users.
 workspace:
   enabled: true
-  # 实际目录为项目下 data/workspace/
-  #   shared/     全员共享
-  #   users/<id>/ 每账号独立文件夹
+  # Runtime path: data/workspace/ under the project root.
+  #   shared/     Shared by all users.
+  #   users/<id>/ Per-account private folders.
 
 audit:
   enabled: true
@@ -64,7 +64,7 @@ agent:
   tool_max_retries: 2
   tool_retry_backoff: 2
   default_skills: []
-  # 对话上下文治理
+  # Conversation context management.
   context_prune_tool_results: true
   context_auto_compact_enabled: true
   context_auto_compact_threshold: 60000
@@ -120,7 +120,7 @@ knowledge:
   embedding_model: nomic-embed-text
 
 database:
-  path: data/keji.db
+  path: data/astramind.db
 
 session:
   ttl: 3600
@@ -130,7 +130,7 @@ logging:
   file: logs/agent.log
   format: json
 
-# MCP 文件系统允许目录（运行时注入到 filesystem 服务，无需写死在 args 里）
+# MCP filesystem allowed directories, injected at runtime into the filesystem server.
 mcp:
   filesystem_allowed_dirs:
     - knowledge
@@ -175,7 +175,7 @@ mcp_servers:
     command: python
     args: ["-m", "src.server"]
 
-# 自检：列在 optional_mcp_servers 的 MCP 未连接时仅警告，不阻断建文件夹等基础操作
+# Self-check: optional MCP servers warn on connection failure but do not block core file operations.
 selfcheck:
   optional_mcp_servers:
     - engineer-your-data

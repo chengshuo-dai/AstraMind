@@ -1,4 +1,4 @@
-"""邮件处理工具 —— 解析 .eml / .msg 邮件文件，提取正文和附件"""
+"""EmailprocessTools —— Parse .eml / .msg EmailFile, extractBodyandAttachment"""
 
 import os
 import email
@@ -19,7 +19,7 @@ def _format_size(size: int) -> str:
 
 
 def _decode_header_value(value) -> str:
-    """解码邮件头字段（处理 =?UTF-8?B? 等编码）"""
+    """EmailFields(process =?UTF-8?B? etc.)"""
     if value is None:
         return ""
     if isinstance(value, str):
@@ -41,7 +41,7 @@ def _decode_header_value(value) -> str:
 
 
 def _parse_email_address(address_str: str) -> str:
-    """解析邮件地址字段为可读格式"""
+    """Parse emailaddressFieldsFormat"""
     if not address_str:
         return ""
     try:
@@ -52,21 +52,21 @@ def _parse_email_address(address_str: str) -> str:
 
 
 # ═══════════════════════════════════════════════════════════════
-# 工具：解析邮件文件
+# Tools: Parse emailFile
 # ═══════════════════════════════════════════════════════════════
 
 @register_tool(
     name="parse_email",
-    description="解析邮件文件（支持 .eml 和 .msg 格式），获取发件人、收件人、主题、正文、附件列表",
+    description="Parse emailFile(support .eml and .msg Format), Sender, Recipient, Subject, Body, Attachmentlist",
     parameters={
-        "path": {"type": "string", "description": "邮件文件完整路径（.eml 或 .msg）"},
+        "path": {"type": "string", "description": "EmailFull file path(.eml or .msg)"},
         "extract_body": {
             "type": "boolean",
-            "description": "是否提取邮件正文，默认 true",
+            "description": "yesnoextractEmailBody,  true",
         },
         "max_body_length": {
             "type": "integer",
-            "description": "正文最大字符数，默认 3000",
+            "description": "Bodycharacterscount,  3000",
         },
     },
     category="utility",
@@ -75,7 +75,7 @@ def _parse_email_address(address_str: str) -> str:
 def parse_email(path: str, extract_body: bool = True, max_body_length: int = 3000) -> str:
     path = os.path.abspath(path)
     if not os.path.isfile(path):
-        return f"错误：文件不存在「{path}」"
+        return f"Error: file does not exist'{path}'"
 
     ext = os.path.splitext(path)[1].lower()
     if ext == ".eml":
@@ -83,7 +83,7 @@ def parse_email(path: str, extract_body: bool = True, max_body_length: int = 300
     elif ext == ".msg":
         return _parse_msg(path, extract_body, max_body_length)
     else:
-        return "错误：仅支持 .eml 和 .msg 格式的邮件文件"
+        return "Error: supports only .eml and .msg FormatEmailFile"
 
 
 def _parse_eml(path: str, extract_body: bool, max_body_length: int) -> str:
@@ -91,16 +91,16 @@ def _parse_eml(path: str, extract_body: bool, max_body_length: int) -> str:
         with open(path, "rb") as f:
             msg = email.message_from_binary_file(f, policy=policy.default)
     except Exception as e:
-        return f"读取邮件失败: {str(e)[:200]}"
+        return f"ReadEmailfailed: {str(e)[:200]}"
 
-    # 基本信息
+    # information
     subject = _decode_header_value(msg.get("Subject", ""))
     sender = _parse_email_address(str(msg.get("From", "")))
     to = _parse_email_address(str(msg.get("To", "")))
     cc = _parse_email_address(str(msg.get("Cc", "")))
     date = msg.get("Date", "")
 
-    # 解析日期
+    # ParseDate
     date_str = date
     try:
         dt = parsedate_to_datetime(date)
@@ -110,17 +110,17 @@ def _parse_eml(path: str, extract_body: bool, max_body_length: int) -> str:
         pass
 
     lines = [
-        f"📧 邮件解析结果",
+        f"📧 EmailParseResult",
         f"{'═' * 40}",
-        f"主题: {subject or '(无主题)'}",
-        f"发件人: {sender or '(未知)'}",
-        f"收件人: {to or '(未知)'}",
+        f"Subject: {subject or '(No subject)'}",
+        f"Sender: {sender or '(Unknown)'}",
+        f"Recipient: {to or '(Unknown)'}",
     ]
     if cc:
-        lines.append(f"抄送: {cc}")
-    lines.append(f"日期: {date_str}")
+        lines.append(f"Cc: {cc}")
+    lines.append(f"Date: {date_str}")
 
-    # 附件列表
+    # Attachmentlist
     attachments = []
     body_text = ""
     body_html = ""
@@ -129,7 +129,7 @@ def _parse_eml(path: str, extract_body: bool, max_body_length: int) -> str:
         content_disposition = str(part.get("Content-Disposition", ""))
         content_type = part.get_content_type()
 
-        # 附件
+        # Attachment
         if "attachment" in content_disposition.lower():
             filename = part.get_filename()
             if filename:
@@ -137,7 +137,7 @@ def _parse_eml(path: str, extract_body: bool, max_body_length: int) -> str:
                 size = len(part.get_payload(decode=True) or b"")
                 attachments.append(f"{filename} ({_format_size(size)})")
 
-        # 正文（优先取 plain 文本）
+        # Body(prefer plain text)
         if extract_body and part.get_content_type() == "text/plain":
             try:
                 payload = part.get_content()
@@ -160,101 +160,101 @@ def _parse_eml(path: str, extract_body: bool, max_body_length: int) -> str:
                 pass
 
     if attachments:
-        lines.append(f"\n📎 附件 ({len(attachments)} 个):")
+        lines.append(f"\n📎 Attachment ({len(attachments)} ):")
         for a in attachments:
             lines.append(f"  - {a}")
     else:
-        lines.append("\n📎 附件: 无")
+        lines.append("\n📎 Attachment: ")
 
-    # 正文
+    # Body
     if extract_body:
         body = body_text or body_html
         if body:
-            # 简单清理 HTML
+            #  HTML
             if body_html and not body_text:
                 body = re.sub(r"<[^>]+>", "", body_html)
                 body = re.sub(r"\s+", " ", body).strip()
 
             if len(body) > max_body_length:
-                body = body[:max_body_length] + f"\n\n...（正文过长，仅显示前 {max_body_length} 字符）"
-            lines.append(f"\n{'─' * 40}\n📝 正文:\n{body}")
+                body = body[:max_body_length] + f"\n\n...(Bodytoo long; showing first {max_body_length} characters)"
+            lines.append(f"\n{'─' * 40}\n📝 Body:\n{body}")
         else:
-            lines.append(f"\n{'─' * 40}\n📝 正文: (无正文内容)")
+            lines.append(f"\n{'─' * 40}\n📝 Body: (BodyContent)")
 
     return "\n".join(lines)
 
 
 def _parse_msg(path: str, extract_body: bool, max_body_length: int) -> str:
-    """解析 .msg 格式邮件（Outlook）"""
+    """Parse .msg FormatEmail(Outlook)"""
     try:
         import extract_msg
     except ImportError:
         return (
-            "错误：请先安装 extract-msg 库以支持 .msg 格式：\n"
+            "Error:  extract-msg support .msg Format: \n"
             "  pip install extract-msg"
         )
 
     try:
         msg = extract_msg.Message(path)
-        msg.getMessage()  # 解析完整内容
+        msg.getMessage()  # Parsefull content
 
         lines = [
-            f"📧 邮件解析结果 (.msg)",
+            f"📧 EmailParseResult (.msg)",
             f"{'═' * 40}",
-            f"主题: {msg.subject or '(无主题)'}",
-            f"发件人: {msg.sender or '(未知)'}",
-            f"收件人: {msg.to or '(未知)'}",
+            f"Subject: {msg.subject or '(No subject)'}",
+            f"Sender: {msg.sender or '(Unknown)'}",
+            f"Recipient: {msg.to or '(Unknown)'}",
         ]
         if msg.cc:
-            lines.append(f"抄送: {msg.cc}")
+            lines.append(f"Cc: {msg.cc}")
         if msg.date:
-            lines.append(f"日期: {msg.date}")
+            lines.append(f"Date: {msg.date}")
 
-        # 附件
+        # Attachment
         attachments = []
         for att in msg.attachments:
             attachments.append(f"{att.longFilename or att.shortFilename} ({_format_size(att.dataSize)})" if hasattr(att, 'dataSize') else f"{att.longFilename or att.shortFilename}")
 
         if attachments:
-            lines.append(f"\n📎 附件 ({len(attachments)} 个):")
+            lines.append(f"\n📎 Attachment ({len(attachments)} ):")
             for a in attachments:
                 lines.append(f"  - {a}")
         else:
-            lines.append("\n📎 附件: 无")
+            lines.append("\n📎 Attachment: ")
 
-        # 正文
+        # Body
         if extract_body:
             body = msg.body or msg.getHtmlBody() or ""
             if body:
-                # HTML 清理
+                # HTML 
                 if msg.getHtmlBody() and not msg.body:
                     body = re.sub(r"<[^>]+>", "", body)
                     body = re.sub(r"\s+", " ", body).strip()
 
                 if len(body) > max_body_length:
-                    body = body[:max_body_length] + f"\n\n...（正文过长，仅显示前 {max_body_length} 字符）"
-                lines.append(f"\n{'─' * 40}\n📝 正文:\n{body}")
+                    body = body[:max_body_length] + f"\n\n...(Bodytoo long; showing first {max_body_length} characters)"
+                lines.append(f"\n{'─' * 40}\n📝 Body:\n{body}")
             else:
-                lines.append(f"\n{'─' * 40}\n📝 正文: (无正文内容)")
+                lines.append(f"\n{'─' * 40}\n📝 Body: (BodyContent)")
 
         return "\n".join(lines)
 
     except Exception as e:
-        return f"解析 .msg 文件失败: {str(e)[:300]}"
+        return f"Parse .msg Filefailed: {str(e)[:300]}"
 
 
 # ═══════════════════════════════════════════════════════════════
-# 工具：提取邮件附件
+# Tools: extract email attachment
 # ═══════════════════════════════════════════════════════════════
 
 @register_tool(
     name="extract_email_attachments",
-    description="提取邮件文件中的所有附件到指定目录",
+    description="extractEmailFileinAttachment",
     parameters={
-        "path": {"type": "string", "description": "邮件文件完整路径（.eml 或 .msg）"},
+        "path": {"type": "string", "description": "EmailFull file path(.eml or .msg)"},
         "output_dir": {
             "type": "string",
-            "description": "附件保存目录，默认保存到邮件所在目录的「附件」子文件夹",
+            "description": "AttachmentSave, SaveEmailin'Attachment'Folder",
         },
     },
     category="utility",
@@ -263,7 +263,7 @@ def _parse_msg(path: str, extract_body: bool, max_body_length: int) -> str:
 def extract_email_attachments(path: str, output_dir: str = "") -> str:
     path = os.path.abspath(path)
     if not os.path.isfile(path):
-        return f"错误：文件不存在「{path}」"
+        return f"Error: file does not exist'{path}'"
 
     ext = os.path.splitext(path)[1].lower()
     if ext == ".eml":
@@ -271,7 +271,7 @@ def extract_email_attachments(path: str, output_dir: str = "") -> str:
     elif ext == ".msg":
         return _extract_msg_attachments(path, output_dir)
     else:
-        return "错误：仅支持 .eml 和 .msg 格式"
+        return "Error: supports only .eml and .msg Format"
 
 
 def _extract_eml_attachments(path: str, output_dir: str) -> str:
@@ -279,11 +279,11 @@ def _extract_eml_attachments(path: str, output_dir: str) -> str:
         with open(path, "rb") as f:
             msg = email.message_from_binary_file(f, policy=policy.default)
     except Exception as e:
-        return f"读取邮件失败: {str(e)[:200]}"
+        return f"ReadEmailfailed: {str(e)[:200]}"
 
     if not output_dir:
         base_dir = os.path.dirname(path)
-        output_dir = os.path.join(base_dir, "附件")
+        output_dir = os.path.join(base_dir, "Attachment")
     os.makedirs(output_dir, exist_ok=True)
 
     saved = []
@@ -301,11 +301,11 @@ def _extract_eml_attachments(path: str, output_dir: str) -> str:
         if payload is None:
             continue
 
-        # 避免路径穿越
+        # Path
         safe_name = os.path.basename(filename)
         target = os.path.join(output_dir, safe_name)
 
-        # 重名处理
+        # duplicate-name handling
         if os.path.exists(target):
             base, ext = os.path.splitext(safe_name)
             counter = 1
@@ -321,13 +321,13 @@ def _extract_eml_attachments(path: str, output_dir: str) -> str:
             saved.append(f"  ❌ {safe_name}: {str(e)[:60]}")
 
     if not saved:
-        return "未找到附件"
+        return "No attachments found"
 
     return (
-        f"📎 附件提取完成\n"
-        f"来源: {os.path.basename(path)}\n"
-        f"保存到: {output_dir}\n"
-        f"共 {len(saved)} 个附件:\n" + "\n".join(saved)
+        f"📎 Attachmentextraction completed\n"
+        f"Source: {os.path.basename(path)}\n"
+        f"Save: {output_dir}\n"
+        f"total {len(saved)} Attachment:\n" + "\n".join(saved)
     )
 
 
@@ -335,7 +335,7 @@ def _extract_msg_attachments(path: str, output_dir: str) -> str:
     try:
         import extract_msg
     except ImportError:
-        return "错误：请先安装 extract-msg 库（pip install extract-msg）"
+        return "Error:  extract-msg (pip install extract-msg)"
 
     try:
         msg = extract_msg.Message(path)
@@ -343,7 +343,7 @@ def _extract_msg_attachments(path: str, output_dir: str) -> str:
 
         if not output_dir:
             base_dir = os.path.dirname(path)
-            output_dir = os.path.join(base_dir, "附件")
+            output_dir = os.path.join(base_dir, "Attachment")
         os.makedirs(output_dir, exist_ok=True)
 
         saved = []
@@ -371,29 +371,29 @@ def _extract_msg_attachments(path: str, output_dir: str) -> str:
                 saved.append(f"  ❌ {safe_name}: {str(e)[:60]}")
 
         if not saved:
-            return "未找到附件"
+            return "No attachments found"
         return (
-            f"📎 附件提取完成\n"
-            f"来源: {os.path.basename(path)}\n"
-            f"保存到: {output_dir}\n"
-            f"共 {len(saved)} 个附件:\n" + "\n".join(saved)
+            f"📎 Attachmentextraction completed\n"
+            f"Source: {os.path.basename(path)}\n"
+            f"Save: {output_dir}\n"
+            f"total {len(saved)} Attachment:\n" + "\n".join(saved)
         )
     except Exception as e:
-        return f"提取 .msg 附件失败: {str(e)[:300]}"
+        return f"extract .msg Attachmentfailed: {str(e)[:300]}"
 
 
 # ═══════════════════════════════════════════════════════════════
-# 工具：批量解析邮件
+# Tools: batch parse emails
 # ═══════════════════════════════════════════════════════════════
 
 @register_tool(
     name="batch_parse_emails",
-    description="批量解析文件夹中所有 .eml/.msg 邮件文件",
+    description="ParseFolderin .eml/.msg EmailFile",
     parameters={
-        "directory": {"type": "string", "description": "包含邮件文件的文件夹路径"},
+        "directory": {"type": "string", "description": "ContainsEmailFileFolderPath"},
         "recursive": {
             "type": "boolean",
-            "description": "是否递归扫描子文件夹，默认 false",
+            "description": "Whether to scan subfolders recursively, default false",
         },
     },
     category="utility",
@@ -402,9 +402,9 @@ def _extract_msg_attachments(path: str, output_dir: str) -> str:
 def batch_parse_emails(directory: str, recursive: bool = False) -> str:
     directory = os.path.abspath(directory)
     if not os.path.isdir(directory):
-        return f"错误：文件夹不存在「{directory}」"
+        return f"Error: folder does not exist'{directory}'"
 
-    # 收集邮件文件
+    # EmailFile
     email_files = []
     if recursive:
         for root, dirs, files in os.walk(directory):
@@ -418,7 +418,7 @@ def batch_parse_emails(directory: str, recursive: bool = False) -> str:
                 email_files.append(full)
 
     if not email_files:
-        return f"在「{directory}」中未找到邮件文件（.eml / .msg）"
+        return f"in'{directory}'inEmailFile(.eml / .msg)"
 
     email_files.sort()
     results = []
@@ -428,20 +428,20 @@ def batch_parse_emails(directory: str, recursive: bool = False) -> str:
     for ef in email_files:
         try:
             result = parse_email(ef, extract_body=False)
-            # 提取关键信息
+            # extractkeyinformation
             lines = result.split("\n")
             subject = ""
             sender = ""
             date = ""
             attachments = 0
             for line in lines:
-                if line.startswith("主题:"):
+                if line.startswith("Subject:"):
                     subject = line[3:].strip()
-                elif line.startswith("发件人:"):
+                elif line.startswith("Sender:"):
                     sender = line[4:].strip()
-                elif line.startswith("日期:"):
+                elif line.startswith("Date:"):
                     date = line[3:].strip()
-                elif "附件" in line and "个)" in line:
+                elif "Attachment" in line and ")" in line:
                     import re
                     m = re.search(r"(\d+)", line)
                     if m:
@@ -449,8 +449,8 @@ def batch_parse_emails(directory: str, recursive: bool = False) -> str:
 
             results.append(
                 f"  ✅ {os.path.basename(ef)}\n"
-                f"     主题: {subject[:50]}\n"
-                f"     发件人: {sender[:30]} | 日期: {date[:16]} | 附件: {attachments}"
+                f"     Subject: {subject[:50]}\n"
+                f"     Sender: {sender[:30]} | Date: {date[:16]} | Attachment: {attachments}"
             )
             success += 1
         except Exception as e:
@@ -458,9 +458,9 @@ def batch_parse_emails(directory: str, recursive: bool = False) -> str:
             failed += 1
 
     header = (
-        f"📧 批量邮件解析结果\n"
-        f"扫描目录: {directory}\n"
-        f"总计: {len(email_files)} 封 | 成功: {success} | 失败: {failed}\n"
+        f"📧 EmailParseResult\n"
+        f"Scan directory: {directory}\n"
+        f"Grand total: {len(email_files)}  | Success: {success} | failed: {failed}\n"
         f"{'═' * 40}\n"
     )
     return header + "\n\n".join(results)

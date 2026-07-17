@@ -1,4 +1,4 @@
-"""科吉 AI 助手 - 基于 nanobot 引擎的 FastAPI 服务"""
+"""AstraMind Agent - FastAPI service based on the nanobot engine"""
 
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ from core.security.chat_session import resolve_chat_ids
 from core.wechat.work_bridge import router as work_router
 
 async def get_adapter():
-    """全系统共享同一个 KejiAdapter 实例（委托给 nanobot.adapter 模块的单例）"""
+    """Return the shared AstraMindAdapter instance from nanobot.adapter."""
     from nanobot.adapter import get_adapter as _get_nanobot_adapter
     return await _get_nanobot_adapter()
 
@@ -43,26 +43,26 @@ async def lifespan(app: FastAPI):
         ws = ensure_layout()
         for row in get_db().list_users():
             ensure_user_dir(row["id"])
-        logger.info("团队文件工作区: {}", ws)
+        logger.info("Team FilesWorkspace: {}", ws)
     except Exception as e:
-        logger.warning("初始化文件工作区失败: {}", e)
+        logger.warning("Workspace initialization failed: {}", e)
     if sec.enabled:
         logger.info(
-            "鉴权已启用 mode={} localhost_skip={}",
+            "Authentication enabled mode={} localhost_skip={}",
             sec.auth_mode,
             sec.allow_localhost_without_auth,
         )
     else:
-        logger.warning("API 鉴权未启用：请在 config.yaml 的 security 段配置")
+        logger.warning("API authentication is disabled; configure the security section in config.yaml")
 
     async def _init_engine() -> None:
-        await asyncio.sleep(0)  # 先让出，避免阻塞 lifespan 到达 yield
+        await asyncio.sleep(0)  # yield first so lifespan can reach yield without blocking
         try:
             ad = await get_adapter()
             await ad.start_feishu_bridge()
-            logger.info("科吉 AI 助手启动完成（nanobot 引擎）")
+            logger.info("AstraMind Agent startup completed (nanobot engine)")
         except Exception as e:
-            logger.exception("后台引擎初始化失败: {}", e)
+            logger.exception("Background engine initialization failed: {}", e)
 
     init_task = asyncio.create_task(_init_engine())
     yield
@@ -78,7 +78,7 @@ async def lifespan(app: FastAPI):
         pass
 
 
-app = FastAPI(title="科吉 AI 助手", docs_url=None, redoc_url=None, lifespan=lifespan)
+app = FastAPI(title="AstraMind Agent", docs_url=None, redoc_url=None, lifespan=lifespan)
 app.add_middleware(APIKeyMiddleware)
 app.include_router(api_router)
 app.include_router(auth_router)
@@ -93,20 +93,20 @@ if os.path.isdir(static_dir):
     app.mount("/static", StaticFiles(directory=static_dir, check_dir=False), name="static")
 
 
-# ── 请求模型 ──
+# ── request models ──
 
 class ChatRequest(BaseModel):
-    query: str = Field(..., min_length=1, description="用户输入")
-    session_id: str = Field(default="", description="会话ID")
-    conversation_id: str = Field(default="", description="对话ID")
-    files: list[str] = Field(default=[], description="已上传文件路径")
+    query: str = Field(..., min_length=1, description="user input")
+    session_id: str = Field(default="", description="Session ID")
+    conversation_id: str = Field(default="", description="Conversation ID")
+    files: list[str] = Field(default=[], description="uploaded file paths")
 
 
 class ResetRequest(BaseModel):
-    session_id: str = Field(default="", description="会话ID")
+    session_id: str = Field(default="", description="Session ID")
 
 
-# ── 前端页面 ──
+# ── frontend page ──
 
 _cache_buster: str = ""
 
@@ -124,7 +124,7 @@ def get_html() -> str:
         with open(html_path, "r", encoding="utf-8") as f:
             return f.read()
     except FileNotFoundError:
-        return "<h1>前端页面未找到</h1>"
+        return "<h1>Frontend page not found</h1>"
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -136,7 +136,7 @@ def home():
                              "Pragma": "no-cache", "Expires": "0"})
 
 
-# ── 对话接口 ──
+# ── ChatAPI ──
 
 @app.post("/chat")
 async def chat(req: ChatRequest, request: Request):
@@ -186,18 +186,18 @@ async def stop_chat(session_id: str = "", conversation_id: str = ""):
     sid = conversation_id or session_id
     triggered = adapter.cancel_chat(sid)
     if triggered:
-        return {"status": "ok", "message": "已中断对话", "session_id": sid}
-    return {"status": "warning", "message": "未找到正在执行的对话", "session_id": sid}
+        return {"status": "ok", "message": "Conversation stopped", "session_id": sid}
+    return {"status": "warning", "message": "No active conversation found", "session_id": sid}
 
 
 @app.post("/chat/reset")
 async def reset_chat(req: ResetRequest):
     adapter = await get_adapter()
     await adapter.reset_session(req.session_id)
-    return {"status": "ok", "message": "会话已重置"}
+    return {"status": "ok", "message": "Session reset"}
 
 
-# ── 工具列表 ──
+# ── Tool list ──
 
 @app.get("/tools")
 async def list_tools(session_id: str = ""):
@@ -219,7 +219,7 @@ async def list_tools(session_id: str = ""):
     }
     adapter = await get_adapter()
     tools_info = []
-    # 显示全量工具（含懒加载隐藏的）
+    # Display all tools, including lazy-loaded hidden tools.
     full = adapter.tools._tools
     for name, tool in full.items():
         tools_info.append({
@@ -231,7 +231,7 @@ async def list_tools(session_id: str = ""):
     return {"tools": tools_info}
 
 
-# ── 会话统计 ──
+# ── Session stats ──
 
 @app.get("/sessions")
 async def get_sessions():
@@ -247,7 +247,7 @@ async def get_sessions():
     return {"total_sessions": len(sessions_info), "sessions": sessions_info}
 
 
-# ── 健康检查 ──
+# ── health check ──
 
 @app.get("/favicon.ico")
 async def favicon():
@@ -268,16 +268,16 @@ async def health():
 if __name__ == "__main__":
     import uvicorn
     try:
-        print("🚀 科吉 AI 助手启动中...")
-        print("🌐 访问地址: http://127.0.0.1:8000 （局域网请用本机 IP）")
+        print("🚀 AstraMind Agent starting...")
+        print("🌐 URL: http://127.0.0.1:8000 (use this machine's LAN IP for network access)")
     except UnicodeEncodeError:
-        print("科吉 AI 助手启动中...")
-        print("访问地址: http://127.0.0.1:8000")
+        print("AstraMind Agent starting...")
+        print("URL: http://127.0.0.1:8000")
     sys.stdout.reconfigure(encoding='utf-8', errors='replace')
-    host = os.environ.get("KEJI_HOST", "0.0.0.0")
-    port = int(os.environ.get("KEJI_PORT", "8000"))
+    host = os.environ.get("ASTRAMIND_HOST", "0.0.0.0")
+    port = int(os.environ.get("ASTRAMIND_PORT", "8000"))
     try:
-        print(f"🌐 本机: http://127.0.0.1:{port}  局域网: http://<本机IP>:{port}")
+        print(f"🌐 local machine: http://127.0.0.1:{port}  LAN: http://<host IP>:{port}")
     except UnicodeEncodeError:
-        print(f"本机: http://127.0.0.1:{port}  局域网: http://<本机IP>:{port}")
+        print(f"local machine: http://127.0.0.1:{port}  LAN: http://<host IP>:{port}")
     uvicorn.run(app, host=host, port=port, log_level="info")

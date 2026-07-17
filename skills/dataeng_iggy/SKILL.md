@@ -1,6 +1,6 @@
 ---
 name: iggy
-description: Apache Iggy（孵化中）Rust 原生消息流平台专家知识。涵盖流/主题/分区设计、消息保留策略、QUIC/TCP 传输、生产者/消费者模式以及与 MCP 的集成。
+description: Apache Iggy(in)Rust message./Subject/Design, message, QUIC/TCP , /Mode MCP .
 ---
 
 # Apache Iggy Streaming Expert

@@ -1,6 +1,6 @@
 ---
 name: xlsx
-description: 电子表格文件的全面处理工具。支持创建、编辑、修复 .xlsx/.csv 文件，数据清洗、公式计算、图表生成和格式转换。
+description: TableFilepageprocessTools.support, Edit,  .xlsx/.csv File, Data cleaning, Formula, ChartgenerateandFormat conversion.
 license: Proprietary. LICENSE.txt has complete terms
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: webapp-testing
-description: 使用 Playwright 交互测试本地 Web 应用的工具包。支持前端功能验证、UI 行为调试、截图捕获和浏览器日志查看。
+description: Use Playwright  Web Tools.supportfirstverification, UI rowDebug, andbrowserlogs.
 license: Complete terms in LICENSE.txt
 ---
 

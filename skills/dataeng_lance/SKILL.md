@@ -1,6 +1,6 @@
 ---
 name: lance
-description: Lance 列式数据格式专家知识，用于 ML/AI 工作负载和向量搜索。涵盖 LanceDB、向量索引（IVF_PQ、HNSW）、嵌入存储、多模态数据集、数据集版本管理和零拷贝读取。
+description: Lance columndataFormat,  ML/AI and. LanceDB, (IVF_PQ, HNSW), , data, dataAdminandRead.
 ---
 
 # Lance Data Format Expert

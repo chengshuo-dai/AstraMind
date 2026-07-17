@@ -1,4 +1,4 @@
-"""会话上下文压缩：工具结果剪枝 + LLM 摘要（手动/自动）。"""
+"""session: ToolsResult + LLM Summary(manually/)."""
 
 from __future__ import annotations
 
@@ -54,12 +54,12 @@ async def summarize_dialog(
             continue
         dialog.append(f"{role}: {content}")
     if not dialog:
-        return "[无有效对话内容]"
+        return "[ChatContent]"
     dialog_text = "\n\n".join(dialog)
     summary_prompt = (
-        "请用简洁的中文概括以下对话的核心内容（400字以内），"
-        "包括：用户需求、关键结论、已完成的操作、未解决的问题。\n\n"
-        f"对话记录：\n{dialog_text}"
+        "ChineseChatContent(400), "
+        ": User, key, completedoperation, .\n\n"
+        f"Conversation records: \n{dialog_text}"
     )
     resp = await provider.chat([{"role": "user", "content": summary_prompt}])
     return (resp.content or "").strip()
@@ -73,31 +73,31 @@ async def compact_session_new(
     keep_recent: int = 8,
     max_summary_messages: int = 40,
 ) -> dict[str, str]:
-    """LLM 摘要后创建新会话（原 /api/compact 行为）。"""
+    """LLM Summarysession( /api/compact row)."""
     data = session_manager.read_session_file(session_id)
     if not data:
-        return {"text": "错误: 未找到会话", "new_session_id": ""}
+        return {"text": "Error: session", "new_session_id": ""}
 
     msgs = data.get("messages", [])
     if len(msgs) < 2:
-        return {"text": "对话太短，无需压缩", "new_session_id": ""}
+        return {"text": "Chat, ", "new_session_id": ""}
 
     summary = await summarize_dialog(provider, msgs, max_messages=max_summary_messages)
     new_key = f"compact:{session_id}:{datetime.now().strftime('%Y%m%d%H%M%S')}"
     new_session = session_manager.get_or_create(new_key)
     new_session.add_message(
         "user",
-        f"[对话摘要] 以下是之前对话的摘要：\n\n{summary}\n\n---\n请输入你的新问题",
+        f"[ChatSummary] yesfirstChatSummary: \n\n{summary}\n\n---\n",
     )
     new_session.add_message(
         "assistant",
-        "✅ 历史对话已压缩！原会话仍可查看。\n\n"
-        f"**对话摘要**：\n{summary}\n\n"
-        "请在下方继续提问，我会基于以上上下文回答。",
+        "✅ HistoryChat!session.\n\n"
+        f"**ChatSummary**: \n{summary}\n\n"
+        "inbelow, answer.",
     )
     session_manager.save(new_session)
     return {
-        "text": f"✅ 对话已压缩，切换到新会话。\n\n**摘要**：{summary}",
+        "text": f"✅ Chat, switchsession.\n\n**Summary**: {summary}",
         "new_session_id": new_key,
     }
 
@@ -110,7 +110,7 @@ async def compact_session_inplace(
     keep_recent: int = 8,
     max_summary_messages: int = 40,
 ) -> bool:
-    """在原会话内压缩：摘要 + 保留最近消息。返回是否执行了压缩。"""
+    """insession: Summary + message.ReturnyesnoExecute."""
     session = session_manager.get_or_create(session_id)
     msgs = list(session.messages or [])
     if len(msgs) < keep_recent + 2:
@@ -123,19 +123,19 @@ async def compact_session_inplace(
     session.messages = [
         {
             "role": "user",
-            "content": f"[对话摘要 · 自动压缩]\n\n{summary}",
+            "content": f"[ChatSummary · auto compact]\n\n{summary}",
             "timestamp": datetime.now().isoformat(),
         },
         {
             "role": "assistant",
-            "content": "已自动压缩较早的对话，保留最近几轮原文。请继续。",
+            "content": "auto compactChat, ..",
             "timestamp": datetime.now().isoformat(),
         },
         *recent,
     ]
     session_manager.save(session)
     logger.info(
-        "会话 {} 自动压缩: {} 条 → 摘要 + {} 条最近消息",
+        "session {} auto compact: {} messages -> summary + {} recent messages",
         session_id,
         len(msgs),
         len(recent),
@@ -149,7 +149,7 @@ async def maybe_auto_compact_before_chat(
     provider: Any,
     config: dict,
 ) -> str | None:
-    """若超过阈值则原地压缩。返回提示文案（供 SSE）或 None。"""
+    """.ReturnPrompt( SSE)or None."""
     if not session_id:
         return None
     opts = get_context_settings(config)
@@ -170,5 +170,5 @@ async def maybe_auto_compact_before_chat(
         max_summary_messages=opts["compact_summary_max_messages"],
     )
     if ok:
-        return f"📦 对话较长（约 {tokens:,} tokens），已自动压缩历史上下文。"
+        return f"📦 Chat( {tokens:,} tokens), auto compactHistory."
     return None

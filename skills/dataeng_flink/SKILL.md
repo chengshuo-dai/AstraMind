@@ -1,6 +1,6 @@
 ---
 name: flink
-description: Apache Flink 流处理专家知识，用于有状态计算的有界/无界流处理。涵盖 Flink SQL、Table/DataStream API、CDC、Kafka 管道、检查点/保存点、水印、窗口操作以及与 Iceberg/Paimon/Fluss 的集成。
+description: Apache Flink process, Status/process. Flink SQL, Table/DataStream API, CDC, Kafka pipeline, check/Save, , operation Iceberg/Paimon/Fluss .
 ---
 
 # Apache Flink Data Streaming Expert

@@ -1,4 +1,4 @@
-"""调试日志缓冲：在内存中保留最近 N 条日志，供前端调试面板拉取"""
+"""Debugdebug log buffer: inin N itemslogs, for frontend debug panel polling"""
 import collections
 import logging
 import threading
@@ -6,7 +6,7 @@ import time
 
 
 class MemoryLogHandler(logging.Handler):
-    """将日志同时写入内存环形缓冲区"""
+    """logsalso write to the in-memory ring buffer"""
 
     def __init__(self, capacity: int = 200):
         super().__init__()
@@ -41,11 +41,11 @@ def get_memory_handler() -> MemoryLogHandler:
             if _handler is None:
                 _handler = MemoryLogHandler(capacity=300)
                 _handler.setLevel(logging.DEBUG)
-                # 挂到 root logger 上捕获所有日志
+                #  root logger capture all logs
                 root = logging.getLogger()
                 root.addHandler(_handler)
     return _handler
 
 
-# 启动时自动注册
+# startauto-register at startup
 get_memory_handler()

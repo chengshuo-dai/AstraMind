@@ -1,4 +1,4 @@
-用户的个人信息：
-姓名：科吉的老爸
-爱好：做AI、玩游戏
-项目：自研AI助手「科吉」
+User profile example:
+Name: AstraMind Builder
+Interests: building AI systems, productivity tools, and practical automation
+Project: AstraMind Agent, a personal AI assistant project

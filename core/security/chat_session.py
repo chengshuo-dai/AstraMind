@@ -1,4 +1,4 @@
-"""聊天会话 ID 与用户隔离的 session key。"""
+"""session ID User session key."""
 
 from __future__ import annotations
 
@@ -17,8 +17,8 @@ def resolve_chat_ids(
     conversation_id: str = "",
 ) -> tuple[str, str, CurrentUser | None]:
     """
-    返回 (nanobot_session_key, conversation_id, user)。
-    登录用户：session_key = user:{uid}:{conv_id}，并登记对话归属。
+    Return (nanobot_session_key, conversation_id, user).
+    Sign inUser: session_key = user:{uid}:{conv_id}, Chat.
     """
     user: CurrentUser | None = getattr(request.state, "user", None)
     conv_id = (conversation_id or session_id or uuid.uuid4().hex[:12]).strip()

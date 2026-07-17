@@ -1,9 +1,9 @@
-"""重置本地用户密码（在项目根目录执行）。
+"""UserPassword(initemsExecute).
 
-用法:
-  python scripts/reset_password.py <用户名> <新密码>
+Usage:
+  python scripts/reset_password.py <Username> <Password>
 
-示例:
+Example:
   python scripts/reset_password.py admin admin123
 """
 
@@ -23,10 +23,10 @@ def main() -> int:
         return 1
     username, password = sys.argv[1].strip(), sys.argv[2]
     if len(username) < 2:
-        print("用户名至少 2 个字符")
+        print("Username 2 characters")
         return 1
     if len(password) < 6:
-        print("密码至少 6 位")
+        print("Passwordat least 6 characters")
         return 1
 
     from core.database.db import get_db
@@ -35,11 +35,11 @@ def main() -> int:
     db = get_db()
     row = db.get_user_by_username(username)
     if not row:
-        print(f"用户不存在: {username}")
-        print("已有用户请用管理页创建；若无任何用户，请重启服务并配置 bootstrap_admin。")
+        print(f"Userdoes not exist: {username}")
+        print("UserAdminpage; User, serviceconfiguration bootstrap_admin.")
         return 1
     db.update_user(row["id"], password_hash=hash_password(password))
-    print(f"已重置用户「{username}」的密码，请重新登录。")
+    print(f"User'{username}'Password, Sign in.")
     return 0
 
 

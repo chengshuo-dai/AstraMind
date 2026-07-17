@@ -25,7 +25,7 @@ def get_vector_store() -> "VectorStore":
 
 
 class VectorStore:
-    """向量存储 —— 基于 ChromaDB 的文档向量检索"""
+    """vector store ——  ChromaDB Document"""
 
     def __init__(self, persist_dir: str):
         os.makedirs(persist_dir, exist_ok=True)
@@ -38,7 +38,7 @@ class VectorStore:
 
         self._embedding_fn = EmbeddingManager.get_instance().get_ollama()
         self.collection = self.client.get_or_create_collection(
-            name="keji_documents",
+            name="astramind_documents",
             embedding_function=self._embedding_fn,
             metadata={"hnsw:space": "cosine"},
         )
@@ -71,7 +71,7 @@ class VectorStore:
     def search(
         self, query: str, n_results: int = 5, filter_doc_id: Optional[str] = None
     ) -> list[dict]:
-        # 手动计算查询向量，避免 ChromaDB query_texts 的兼容问题
+        # manuallyQuery,  ChromaDB query_texts 
         query_emb = self._embedding_fn.embed_query(query)
         kwargs = {
             "query_embeddings": [query_emb],

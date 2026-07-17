@@ -1,4 +1,4 @@
-"""API Key 鉴权中间件。"""
+"""API Key in."""
 
 from __future__ import annotations
 
@@ -49,7 +49,7 @@ def _read_or_create_api_key() -> str:
     _KEY_FILE.parent.mkdir(parents=True, exist_ok=True)
     _KEY_FILE.write_text(key, encoding="utf-8")
     logger.warning(
-        "已生成本地 API Key（请妥善保管）: {} — 建议设置环境变量 KEJI_API_KEY 覆盖",
+        "Generated API key at {}. Configure ASTRAMIND_API_KEY for environment-based auth.",
         _KEY_FILE,
     )
     return key
@@ -63,7 +63,7 @@ def get_security_settings(reload: bool = False) -> SecuritySettings:
     cfg = load_app_config()
     sec = cfg.get("security") or {}
     enabled = bool(sec.get("enabled", True))
-    raw_key = sec.get("api_key", "${KEJI_API_KEY}")
+    raw_key = sec.get("api_key", "${ASTRAMIND_API_KEY}")
     if isinstance(raw_key, str):
         api_key = resolve_env_ref(raw_key) if raw_key.startswith("${") else raw_key
     else:
@@ -141,7 +141,7 @@ def authenticate_request(
     request: Request,
     settings: SecuritySettings | None = None,
 ) -> CurrentUser | None:
-    """解析 JWT 或 API Key，返回当前用户。"""
+    """Parse JWT or API Key, ReturnfirstUser."""
     settings = settings or get_security_settings()
     if not settings.enabled:
         return CurrentUser(id="anonymous", username="guest", role="admin")
@@ -179,7 +179,7 @@ def authenticate_request(
 
 
 class APIKeyMiddleware(BaseHTTPMiddleware):
-    """统一鉴权：登录 JWT + 可选服务 API Key。"""
+    """: Sign in JWT + service API Key."""
 
     async def dispatch(self, request: Request, call_next):
         settings = get_security_settings()
@@ -205,7 +205,7 @@ class APIKeyMiddleware(BaseHTTPMiddleware):
             return JSONResponse(
                 status_code=401,
                 content={
-                    "detail": "未授权：请登录（/api/auth/login）或使用有效 API Key",
+                    "detail": ": Sign in(/api/auth/login)orUse API Key",
                 },
             )
         finally:

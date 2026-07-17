@@ -1,5 +1,5 @@
-## 可用技能
+## availableSkills
 
 {{ skills_summary }}
 
-使用 `/skill_name` 或 `@skill_name` 调用相应技能。
+Use `/skill_name` or `@skill_name` callSkills.

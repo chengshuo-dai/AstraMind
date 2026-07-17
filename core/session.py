@@ -5,11 +5,11 @@ from typing import Optional
 from core.agent import CoreAgent
 from core.logger import setup_logger
 
-logger = setup_logger("keji.session")
+logger = setup_logger("astramind.session")
 
 
 class SessionManager:
-    """会话管理器：多会话隔离，TTL 过期自动清理，支持流中断"""
+    """sessionAdmin: session, TTL , supportin"""
 
     def __init__(self, ttl_seconds: int = 1800):
         self.ttl = ttl_seconds
@@ -17,12 +17,12 @@ class SessionManager:
         self._cancel_flags: dict[str, bool] = {}
         self._lock = threading.Lock()
 
-        # 启动后台清理线程
+        # startbackground
         self._cleaner = threading.Thread(target=self._cleanup_loop, daemon=True)
         self._cleaner.start()
 
     def _get_model_tag(self) -> str:
-        """获取当前模型配置的标识，用于检测变化"""
+        """firstmodelconfiguration, check"""
         from core.database.db import get_db
         db = get_db()
         mt = db.get_setting("model_type", "ollama")
@@ -33,13 +33,13 @@ class SessionManager:
         return f"{mt}:{mn}"
 
     def get_or_create(self, session_id: Optional[str] = None) -> tuple[str, CoreAgent]:
-        """获取或创建会话，返回 (session_id, agent)"""
+        """orsession, Return (session_id, agent)"""
         with self._lock:
             tag = self._get_model_tag()
             if session_id and session_id in self.sessions:
                 s = self.sessions[session_id]
                 s["last_access"] = time.time()
-                # 模型配置变化时重建 Agent
+                # modelconfiguration Agent
                 if s.get("model_tag") != tag:
                     s["agent"] = CoreAgent()
                     s["model_tag"] = tag
@@ -59,7 +59,7 @@ class SessionManager:
             return new_id, agent
 
     def get(self, session_id: str) -> Optional[CoreAgent]:
-        """获取已有会话的 agent"""
+        """session agent"""
         with self._lock:
             if session_id in self.sessions:
                 self.sessions[session_id]["last_access"] = time.time()
@@ -67,26 +67,26 @@ class SessionManager:
         return None
 
     def delete(self, session_id: str):
-        """删除会话"""
+        """Deletesession"""
         with self._lock:
             if session_id in self.sessions:
                 del self.sessions[session_id]
                 logger.info("Session deleted: %s", session_id)
 
     def reset(self, session_id: str, conv_id: str = ""):
-        """重置会话记忆（可指定对话 ID）"""
+        """session(Chat ID)"""
         agent = self.get(session_id)
         if agent:
             agent.reset(conv_id=conv_id)
 
     def get_mode(self, session_id: str) -> str:
-        """获取会话模式"""
+        """sessionMode"""
         with self._lock:
             s = self.sessions.get(session_id)
             return s.get("mode", "react") if s else "react"
 
     def set_mode(self, session_id: str, mode: str):
-        """设置会话模式"""
+        """SettingssessionMode"""
         if mode not in ("react", "plan_execute"):
             return
         with self._lock:
@@ -95,7 +95,7 @@ class SessionManager:
                 logger.info("Session mode changed: %s -> %s", session_id, mode)
 
     def stats(self) -> dict:
-        """会话统计"""
+        """Session stats"""
         with self._lock:
             return {
                 "total_sessions": len(self.sessions),
@@ -110,26 +110,26 @@ class SessionManager:
                 ],
             }
 
-    # ---- 流式输出中断 ----
+    # ---- Outputin ----
 
     def cancel_stream(self, session_id: str):
-        """标记中断指定会话的流式输出"""
+        """insessionOutput"""
         with self._lock:
             self._cancel_flags[session_id] = True
 
     def is_cancelled(self, session_id: str) -> bool:
-        """检查是否被中断"""
+        """checkyesnoin"""
         return self._cancel_flags.get(session_id, False)
 
     def clear_cancel(self, session_id: str):
-        """清除中断标记"""
+        """in"""
         with self._lock:
             self._cancel_flags.pop(session_id, None)
 
     def _cleanup_loop(self):
-        """后台清理过期会话"""
+        """backgroundsession"""
         while True:
-            time.sleep(300)  # 每 5 分钟检查
+            time.sleep(300)  #  5 check
             now = time.time()
             with self._lock:
                 expired = [
@@ -143,5 +143,5 @@ class SessionManager:
                                 len(expired), len(self.sessions))
 
 
-# 全局会话管理器
+# sessionAdmin
 session_manager = SessionManager()

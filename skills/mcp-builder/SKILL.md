@@ -1,6 +1,6 @@
 ---
 name: mcp-builder
-description: 创建高质量 MCP 服务器的指南。帮助 LLM 通过设计良好的工具与外部服务交互，支持 Python(FastMCP) 和 Node/TypeScript。
+description: high MCP service. LLM allowDesignToolsservice, support Python(FastMCP) and Node/TypeScript.
 license: Complete terms in LICENSE.txt
 ---
 

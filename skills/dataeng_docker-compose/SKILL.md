@@ -1,6 +1,6 @@
 ---
 name: docker-compose
-description: Docker Compose V2+ 专家知识，用于编写正确且生产就绪的编排文件。涵盖多容器编排、网络、卷、密钥管理、构建上下文以及开发/生产环境一致性配置。
+description: Docker Compose V2+ , File., , , Admin, /matchedconfiguration.
 ---
 
 # Docker Compose V2 Expert

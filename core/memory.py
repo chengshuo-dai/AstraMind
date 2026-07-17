@@ -1,39 +1,39 @@
 from collections import deque
 from core.logger import setup_logger
 
-logger = setup_logger("keji.memory")
+logger = setup_logger("astramind.memory")
 
 
 class ConversationMemory:
-    """多对话记忆存储 —— 每个对话有独立的滑动窗口"""
+    """multi-chat memory store —— each chat has its own sliding window"""
 
     def __init__(self, max_messages: int = 40):
         self.max_messages = max_messages
         self._stores: dict[str, deque] = {}
 
     def get_all(self, conv_id: str) -> list[dict]:
-        """获取指定对话的所有消息"""
+        """get all messages for a chat"""
         store = self._stores.get(conv_id)
         return list(store) if store else []
 
     def add(self, conv_id: str, role: str, content: str):
-        """向指定对话追加消息"""
+        """append message to a chat"""
         if conv_id not in self._stores:
             self._stores[conv_id] = deque(maxlen=self.max_messages)
         self._stores[conv_id].append({"role": role, "content": content})
 
     def clear(self, conv_id: str):
-        """清空指定对话的记忆"""
+        """clear chat memory"""
         if conv_id in self._stores:
             self._stores[conv_id].clear()
             logger.debug("Memory cleared: conv=%s", conv_id)
 
     def drop(self, conv_id: str):
-        """彻底删除指定对话的记忆"""
+        """delete chat memory completely"""
         self._stores.pop(conv_id, None)
 
     def load_from_list(self, conv_id: str, messages: list[dict]):
-        """从消息列表加载到指定对话的记忆（用于恢复历史）"""
+        """messagelistChat(used to restore history)"""
         if not messages:
             return
         store = deque(maxlen=self.max_messages)
@@ -47,9 +47,9 @@ class ConversationMemory:
 
 
 class SummaryMemory:
-    """长对话摘要压缩记忆
+    """long-chat summary compaction memory
 
-    保留最近 k 轮完整对话 + 更早对话的摘要，避免 token 超限。
+    keep the latest k full chat turns + summaries of earlier chat turns, avoid token overflow.
     """
 
     def __init__(self, recent_rounds: int = 4, max_summary_chars: int = 2000):
@@ -65,19 +65,19 @@ class SummaryMemory:
         return self.full_history
 
     def get_compressed(self) -> list[dict]:
-        """返回压缩后的消息列表：摘要 + 最近轮次"""
+        """Returnmessagelist: Summary + recent turns"""
         result = []
         if self.summary:
             result.append({
                 "role": "system",
-                "content": f"[历史对话摘要]\n{self.summary}",
+                "content": f"[HistoryChatSummary]\n{self.summary}",
             })
         recent = self.full_history[-(self.recent_rounds * 2):]
         result.extend(recent)
         return result
 
     def compress(self, model_adapter, prompt: str = ""):
-        """调用模型对旧对话进行摘要压缩"""
+        """callmodelChatrunSummary"""
         if len(self.full_history) <= self.recent_rounds * 2:
             return
 
@@ -88,10 +88,10 @@ class SummaryMemory:
         old_text = "\n".join(
             f"{m['role']}: {m['content'][:300]}" for m in old
         )
-        sys_prompt = prompt or "请用一段话（不超过300字）总结以下对话的核心内容和关键信息："
+        sys_prompt = prompt or "use one paragraph(no more than 300 words)summarize the key content and facts of this chat: "
         messages = [
             {"role": "system", "content": sys_prompt},
-            {"role": "user", "content": f"对话记录：\n{old_text}\n\n请总结："},
+            {"role": "user", "content": f"Conversation records: \n{old_text}\n\nplease summarize: "},
         ]
 
         try:

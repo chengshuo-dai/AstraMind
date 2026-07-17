@@ -43,7 +43,7 @@ def _resolve_path(
         media_path = get_media_dir().resolve()
         all_dirs = [allowed_dir] + [media_path] + (extra_allowed_dirs or [])
         if not any(_is_under(resolved, d) for d in all_dirs):
-            hint = "、".join(str(d) for d in all_dirs[:6])
+            hint = ", ".join(str(d) for d in all_dirs[:6])
             if len(all_dirs) > 6:
                 hint += " …"
             raise PermissionError(
