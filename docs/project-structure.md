@@ -10,5 +10,5 @@
 | `skills/` | Optional bundled skill templates. |
 | `mcp/` | Local MCP server integrations. |
 | `docs/` | Project documentation and maintenance notes. |
-| `offline_packages/` | Optional Windows wheel bundle for offline deployment. |
+| `offline_packages/` | Optional local Windows wheel bundle for offline deployment, ignored by Git. |
 | `data/`, `logs/`, `sessions/` | Runtime-generated local state, ignored by Git. |

@@ -23,7 +23,8 @@ logs/
 .memdb/
 .deepseek/
 
-# Offline deploy (venv copy only; wheels are in Git LFS under offline_packages/)
+# Offline deploy artifacts generated locally by scripts/package_offline.ps1
+offline_packages/
 portable_bundle/
 
 # Build artifacts
